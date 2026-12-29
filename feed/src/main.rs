@@ -8,7 +8,7 @@ use clap::{Parser, Subcommand};
 use parse::Post;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use store::Store;
 
 const USER_AGENT: &str = concat!(
@@ -47,6 +47,9 @@ enum Cmd {
         /// Pause between requests, in milliseconds.
         #[arg(long, default_value_t = 1500)]
         delay_ms: u64,
+        /// Stop starting new requests after this many minutes; the next run carries on.
+        #[arg(long, default_value_t = 45)]
+        budget_mins: u64,
     },
     /// Rebuild index.json, latest.json and years/*.json from the per-day files.
     Index {
@@ -116,18 +119,26 @@ async fn get_page(client: &reqwest::Client, query: &[(&str, String)], page: usiz
     bail!("page {page}: gave up after retries")
 }
 
-/// Fetch every page of a query, oldest first, pausing between requests.
-async fn get_all(query: Vec<(&str, String)>, delay: Duration) -> Result<Vec<Post>> {
+/// Fetch every page of a query, oldest first, pausing between requests. Each page is
+/// handed to `on_page` as it arrives, so progress is kept if the run is cut short.
+/// Stops early, without error, once `deadline` passes.
+async fn get_all(
+    query: Vec<(&str, String)>,
+    delay: Duration,
+    deadline: Option<Instant>,
+    mut on_page: impl FnMut(Vec<Post>) -> Result<()>,
+) -> Result<usize> {
     let client = client()?;
-    let mut all = Vec::new();
+    let mut fetched = 0;
     let mut page = 1;
     loop {
         let p = get_page(&client, &query, page).await?;
         let n = p.posts.len();
-        all.extend(p.posts);
+        fetched += n;
+        on_page(p.posts)?;
         if let Some(total) = p.total_pages {
             if page == 1 || page % 10 == 0 {
-                eprintln!("page {page} of {total}: {} posts so far", all.len());
+                eprintln!("page {page} of {total}: {fetched} posts so far");
             }
             if page >= total {
                 break;
@@ -136,15 +147,19 @@ async fn get_all(query: Vec<(&str, String)>, delay: Duration) -> Result<Vec<Post
         if n < PER_PAGE {
             break;
         }
+        if deadline.is_some_and(|d| Instant::now() > d) {
+            eprintln!("time budget used up after page {page}; the next run carries on");
+            break;
+        }
         page += 1;
         tokio::time::sleep(delay).await;
     }
-    Ok(all)
+    Ok(fetched)
 }
 
 /// Parse posts into one entry per day. When two posts claim the same day, the most
 /// recently modified wins.
-fn to_days(posts: &[Post]) -> (BTreeMap<NaiveDate, model::Apod>, usize) {
+fn to_days(posts: &[Post]) -> (BTreeMap<NaiveDate, (String, model::Apod)>, usize) {
     let mut best: BTreeMap<NaiveDate, (String, model::Apod)> = BTreeMap::new();
     let mut failed = 0;
     for post in posts {
@@ -163,62 +178,121 @@ fn to_days(posts: &[Post]) -> (BTreeMap<NaiveDate, model::Apod>, usize) {
             }
         }
     }
-    (best.into_iter().map(|(d, (_, a))| (d, a)).collect(), failed)
+    (best, failed)
 }
 
-async fn update(data: PathBuf, full: bool, lookback_days: i64, delay_ms: u64) -> Result<()> {
+/// Writes days as pages arrive, keeping the newest version of each day seen this run.
+struct Writer<'a> {
+    store: &'a Store,
+    seen: BTreeMap<NaiveDate, String>,
+    failed: usize,
+}
+
+impl Writer<'_> {
+    fn add(&mut self, posts: Vec<Post>) -> Result<()> {
+        let (days, failed) = to_days(&posts);
+        self.failed += failed;
+        for (date, (modified, apod)) in days {
+            if self.seen.get(&date).is_some_and(|m| *m >= modified) {
+                continue;
+            }
+            self.store.write_day(&apod)?;
+            self.seen.insert(date, modified);
+        }
+        Ok(())
+    }
+}
+
+async fn update(
+    data: PathBuf,
+    full: bool,
+    lookback_days: i64,
+    delay_ms: u64,
+    budget_mins: u64,
+) -> Result<()> {
     let store = Store::new(&data)?;
     let delay = Duration::from_millis(delay_ms);
-    let full = full || store.is_empty()?;
-
-    let posts = if full {
-        eprintln!("full sync of the archive");
-        get_all(
-            vec![("orderby", "date".into()), ("order", "asc".into())],
-            delay,
-        )
-        .await?
-    } else {
-        let since = (Utc::now() - Days::days(lookback_days.max(1)))
-            .format("%Y-%m-%dT%H:%M:%S")
-            .to_string();
-        eprintln!("posts changed since {since}");
-        get_all(
-            vec![
-                ("modified_after", since),
-                ("orderby", "modified".into()),
-                ("order", "asc".into()),
-            ],
-            delay,
-        )
-        .await?
+    let deadline = Some(Instant::now() + Duration::from_secs(budget_mins * 60));
+    let latest = store.latest_date()?;
+    let mut w = Writer {
+        store: &store,
+        seen: BTreeMap::new(),
+        failed: 0,
     };
+    let mut fetched = 0;
+    let mut complete_sync = false;
 
-    let (days, failed) = to_days(&posts);
-    for apod in days.values() {
-        store.write_day(apod)?;
+    match (full, latest) {
+        (false, Some(latest)) => {
+            // New days, oldest first. While the archive is still being filled in, this
+            // also carries on a backfill that an earlier run didn't finish.
+            let after = format!("{}T00:00:00", latest - Days::days(lookback_days.max(1)));
+            eprintln!("posts published after {after}");
+            fetched += get_all(
+                vec![
+                    ("after", after),
+                    ("orderby", "date".into()),
+                    ("order", "asc".into()),
+                ],
+                delay,
+                deadline,
+                |p| w.add(p),
+            )
+            .await?;
+            // Corrections to older days.
+            let since = (Utc::now() - Days::days(lookback_days.max(1)))
+                .format("%Y-%m-%dT%H:%M:%S")
+                .to_string();
+            eprintln!("posts changed since {since}");
+            tokio::time::sleep(delay).await;
+            fetched += get_all(
+                vec![
+                    ("modified_after", since),
+                    ("orderby", "modified".into()),
+                    ("order", "asc".into()),
+                ],
+                delay,
+                deadline,
+                |p| w.add(p),
+            )
+            .await?;
+        }
+        _ => {
+            eprintln!("full sync of the archive");
+            fetched += get_all(
+                vec![("orderby", "date".into()), ("order", "asc".into())],
+                delay,
+                deadline,
+                |p| w.add(p),
+            )
+            .await?;
+            complete_sync = deadline.is_some_and(|d| Instant::now() <= d);
+        }
     }
-    if full {
-        // Only prune when the sync looks complete, so a short API answer can't wipe the feed.
-        let keep: BTreeSet<NaiveDate> = days.keys().copied().collect();
-        if keep.len() > 11_000 {
-            let removed = store.prune(&keep)?;
-            if removed > 0 {
-                eprintln!("removed {removed} days that are no longer on the site");
-            }
+
+    // After a complete full sync, drop days that are no longer on the site. Only when
+    // the sync looks whole, so a short API answer can't wipe the feed.
+    if complete_sync && w.seen.len() > 11_000 {
+        let keep: BTreeSet<NaiveDate> = w.seen.keys().copied().collect();
+        let removed = store.prune(&keep)?;
+        if removed > 0 {
+            eprintln!("removed {removed} days that are no longer on the site");
         }
     }
     let index = store.rebuild_indexes()?;
     eprintln!(
-        "{} posts fetched, {} days written, {failed} failed to parse; feed has {} days, latest {:?}, {} missing",
-        posts.len(),
-        days.len(),
+        "{fetched} posts fetched, {} days written, {} failed to parse; feed has {} days, latest {:?}, {} missing",
+        w.seen.len(),
+        w.failed,
         index.count,
         index.latest_date,
         index.missing_dates.len()
     );
-    if failed > 25 {
-        bail!("{failed} posts failed to parse, which looks like the page layout changed");
+    if w.failed > 25 {
+        bail!(
+            "{} posts failed to parse, which looks like the page layout changed",
+            w.failed
+        );
     }
     Ok(())
 }
@@ -231,7 +305,8 @@ async fn main() -> Result<()> {
             full,
             lookback_days,
             delay_ms,
-        } => update(data, full, lookback_days, delay_ms).await,
+            budget_mins,
+        } => update(data, full, lookback_days, delay_ms, budget_mins).await,
         Cmd::Index { data } => {
             let index = Store::new(&data)?.rebuild_indexes()?;
             println!("{}", serde_json::to_string_pretty(&index)?);
@@ -239,17 +314,26 @@ async fn main() -> Result<()> {
         }
         Cmd::Show { from, to } => {
             let to = to.unwrap_or(from);
-            let posts = get_all(
+            let mut posts = Vec::new();
+            get_all(
                 vec![
                     ("after", format!("{}T00:00:00", from - Days::days(1))),
                     ("before", format!("{}T23:59:59", to + Days::days(1))),
                     ("order", "asc".into()),
                 ],
                 Duration::from_millis(1500),
+                None,
+                |p| {
+                    posts.extend(p);
+                    Ok(())
+                },
             )
             .await?;
             let (days, _) = to_days(&posts);
-            for apod in days.values().filter(|a| a.date >= from && a.date <= to) {
+            for (_, apod) in days
+                .values()
+                .filter(|(_, a)| a.date >= from && a.date <= to)
+            {
                 println!("{}", serde_json::to_string_pretty(apod)?);
             }
             Ok(())

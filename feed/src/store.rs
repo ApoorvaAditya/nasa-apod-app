@@ -32,8 +32,9 @@ impl Store {
         self.root.join("apod").join(format!("{date}.json"))
     }
 
-    pub fn is_empty(&self) -> Result<bool> {
-        Ok(fs::read_dir(self.root.join("apod"))?.next().is_none())
+    /// The newest day we have, from the file names alone.
+    pub fn latest_date(&self) -> Result<Option<NaiveDate>> {
+        Ok(self.day_files()?.last().map(|(d, _)| *d))
     }
 
     pub fn write_day(&self, apod: &Apod) -> Result<()> {

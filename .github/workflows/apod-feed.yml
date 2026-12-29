@@ -4,9 +4,11 @@ name: APOD feed
 # public WordPress API, rebuilds the JSON feed on the apod-data branch, and
 # publishes it to GitHub Pages under /v1/.
 #
-# A normal run makes one or two requests. A full sync of the whole archive
+# A normal run makes two or three requests. A full sync of the whole archive
 # (about 116 requests, 1.5 s apart) runs on the 1st of each month, when the
-# scraper's code changes, or when started by hand with "full" ticked.
+# feed is empty, or when started by hand with "full" ticked (do that after
+# changing the parser, so every day is parsed again). Each run
+# stops starting requests after 40 minutes, and the next run carries on.
 
 on:
   schedule:
@@ -67,15 +69,17 @@ jobs:
 
       - name: Fetch new posts and build the feed
         env:
-          FULL: ${{ github.event_name == 'push' || inputs.full == true }}
+          FULL: ${{ inputs.full == true }}
         run: |
           if [ "$FULL" = "true" ] || [ "$(date -u +%d)" = "01" ]; then
-            feed/target/release/apod-feed update --data site --full
+            feed/target/release/apod-feed update --data site --budget-mins 40 --full
           else
-            feed/target/release/apod-feed update --data site
+            feed/target/release/apod-feed update --data site --budget-mins 40
           fi
 
+      # Runs even if the update failed, so the days it did fetch are kept.
       - name: Commit the feed
+        if: always() && steps.data.outcome == 'success'
         working-directory: site
         run: |
           git add -A
