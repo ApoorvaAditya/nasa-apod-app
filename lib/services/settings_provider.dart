@@ -62,7 +62,9 @@ class SettingsProvider with ChangeNotifier {
       setFontSize(value: 16.0);
     }
     if (!_box.containsKey(latestDate)) {
-      Utils.getLatesetPostDate.then((value) => setLatestDate(value: value!));
+      Utils.getLatesetPostDate.then((value) {
+        if (value != null) setLatestDate(value: value);
+      });
     }
   }
 

@@ -1,0 +1,132 @@
+name: APOD feed
+
+# Fetches new and changed Astronomy Picture of the Day posts from science.nasa.gov's
+# public WordPress API, rebuilds the JSON feed on the apod-data branch, and
+# publishes it to GitHub Pages under /v1/.
+#
+# A normal run makes two or three requests. A full sync of the whole archive
+# (about 116 requests, 1.5 s apart) runs on the 1st of each month, when the
+# feed is empty, when the scraper's code changes, or when started by hand with
+# "full" ticked. Each run
+# stops starting requests after 40 minutes, and the next run carries on.
+
+on:
+  schedule:
+    # APOD changes over at midnight US Eastern. Run shortly after, and again
+    # in the morning in case the page went up late.
+    - cron: "25 5 * * *"
+    - cron: "25 14 * * *"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Re-download the whole archive"
+        type: boolean
+        default: false
+  push:
+    branches: [master]
+    paths:
+      - "feed/**"
+      - ".github/workflows/apod-feed.yml"
+      - "privacy.html"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apod-feed
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: feed
+
+      - name: Test the scraper
+        run: cargo test --manifest-path feed/Cargo.toml
+
+      - name: Build the scraper
+        run: cargo build --release --manifest-path feed/Cargo.toml
+
+      - name: Check out the apod-data branch
+        id: data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin apod-data >/dev/null; then
+            git fetch --depth 1 origin +refs/heads/apod-data:refs/remotes/origin/apod-data
+            git worktree add -B apod-data site origin/apod-data
+          else
+            git worktree add --orphan -b apod-data site
+          fi
+
+      - name: Fetch new posts and build the feed
+        env:
+          FULL: ${{ github.event_name == 'push' || inputs.full == true }}
+        run: |
+          if [ "$FULL" = "true" ] || [ "$(date -u +%d)" = "01" ]; then
+            feed/target/release/apod-feed update --data site --budget-mins 40 --full
+          else
+            feed/target/release/apod-feed update --data site --budget-mins 40
+          fi
+
+      # Runs even if the update failed, so the days it did fetch are kept.
+      # The branch holds one commit with the current feed: the data is rebuilt
+      # from the API anyway, and keeping no history keeps the branch small.
+      - name: Commit the feed
+        if: always() && steps.data.outcome == 'success'
+        working-directory: site
+        run: |
+          rm -rf raw state  # left over from the first version of the scraper
+          git checkout -q --orphan feed-commit
+          git add -A
+          git commit -q -m "APOD feed $(date -u +%Y-%m-%dT%H:%MZ)"
+          if [ "$(git rev-parse HEAD^{tree})" = "$(git rev-parse -q --verify origin/apod-data^{tree} || true)" ]; then
+            echo "No changes"
+          else
+            git push -f origin HEAD:apod-data
+          fi
+
+  deploy:
+    # Publishing only happens from the default branch.
+    if: github.ref == 'refs/heads/master'
+    needs: update
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the feed
+        run: |
+          git fetch --depth 1 origin +refs/heads/apod-data:refs/remotes/origin/apod-data
+          git worktree add site origin/apod-data
+
+      - name: Assemble the site
+        run: |
+          mkdir _site
+          cp -r site/v1 _site/v1
+          cp privacy.html _site/privacy.html
+          cp feed/pages/index.html _site/index.html
+          touch _site/.nojekyll
+          du -sh _site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

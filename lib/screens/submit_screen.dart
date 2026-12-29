@@ -417,12 +417,12 @@ InputDecoration buildInputDecoration(BuildContext context, String labelText) {
     ),
     errorBorder: OutlineInputBorder(
       borderSide: BorderSide(
-        color: Theme.of(context).errorColor,
+        color: Theme.of(context).colorScheme.error,
       ),
     ),
     focusedErrorBorder: OutlineInputBorder(
       borderSide: BorderSide(
-        color: Theme.of(context).errorColor,
+        color: Theme.of(context).colorScheme.error,
       ),
     ),
   );

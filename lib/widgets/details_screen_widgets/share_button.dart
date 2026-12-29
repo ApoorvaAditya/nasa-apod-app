@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:share/share.dart' show Share;
+import 'package:share_plus/share_plus.dart';
 
 class ShareButton extends StatelessWidget {
   const ShareButton({
@@ -14,7 +14,7 @@ class ShareButton extends StatelessWidget {
     return IconButton(
       icon: const Icon(Icons.share),
       onPressed: () {
-        Share.share(url);
+        SharePlus.instance.share(ShareParams(uri: Uri.parse(url)));
       },
     );
   }

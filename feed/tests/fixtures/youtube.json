@@ -1,0 +1,14 @@
+{
+ "id": 1,
+ "date": "2026-12-22T00:05:00",
+ "modified": "2026-12-22T00:05:00",
+ "link": "https://science.nasa.gov/image-article/apod-2026-december-22-stars-dance-and-sing-with-gaia/",
+ "title": {
+  "rendered": "APOD: 2026 December 22 \u2013 Stars Dance and Sing with Gaia"
+ },
+ "content": {
+  "rendered": "<div class=\"hds-media-detail-hero\"><div class=\"media-detail-hero__media margin-bottom-6\">\n\t\t\t\t\n<figure class=\"wp-block-embed alignfull is-type-video is-provider-youtube wp-block-embed-youtube\"><div class=\"wp-block-embed__wrapper\">\n<iframe loading=\"lazy\" title=\"Hear stars move across the Milky Way, as seen by Gaia\" width=\"500\" height=\"281\" src=\"https://www.youtube.com/embed/_3pqiS2mtrI?feature=oembed\" frameborder=\"0\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen></iframe>\n</div></figure>\n\t\t\t</div>\n\t\t\n\t\t\t\t\t\t\t\t\t\n<h1 class=\"display-48 margin-top-0 margin-bottom-3\">Stars Dance and Sing with Gaia</h1>\n<div class=\"grid-row media-detail-hero__content-row\"><div class=\"grid-col-12 desktop:grid-col-6\">\n<p class=\"p-md margin-0 media-detail-hero__description\">\n<strong>Explanation:</strong> What would it sound like if <a href=\"/apod/x/\">stars</a> could sing?<br><br><strong>Tomorrow&#8217;s picture:</strong> something</p></div>\n<div class=\"grid-col-12 desktop:grid-col-5\"><table class=\"media-detail-hero__meta-table width-full\"><tbody>\n<tr class=\"media-detail-hero__meta-row\"><th scope=\"row\" class=\"label padding-y-1\">Date:</th><td class=\"p-sm padding-y-1\">December 22, 2026</td></tr>\n<tr class=\"media-detail-hero__meta-row\"><th scope=\"row\" class=\"label padding-y-1\">Video Credit &amp; Copyright:</th><td class=\"p-sm padding-y-1\">\n<a href=\"https://www.esa.int/\">ESA</a>, Gaia &amp; DPAC</td></tr>\n<tr class=\"media-detail-hero__meta-row\"><th scope=\"row\" class=\"label padding-y-1\">Authors &amp; editors:</th><td class=\"p-sm padding-y-1\">Robert Nemiroff</td></tr>\n</tbody></table></div></div></div>"
+ },
+ "featured_image_url": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/gaia-frame.png?w=1920&h=960&fit=clip",
+ "migration_source_url": ""
+}

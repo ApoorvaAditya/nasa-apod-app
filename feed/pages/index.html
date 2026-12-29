@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APOD feed</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+  code { background: #eee; padding: 0 .25em; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>Astronomy Picture of the Day feed</h1>
+<p>A static JSON copy of <a href="https://apod.nasa.gov/apod/">NASA's Astronomy Picture of the Day</a>,
+rebuilt daily for the APOD app. Pictures and text belong to their credited authors.</p>
+<ul>
+  <li><a href="v1/index.json"><code>v1/index.json</code></a>: counts, latest date and the list of years</li>
+  <li><a href="v1/latest.json"><code>v1/latest.json</code></a>: today's picture</li>
+  <li><code>v1/apod/YYYY-MM-DD.json</code>: one day</li>
+  <li><code>v1/years/YYYY.json</code>: every day of one year, newest first</li>
+</ul>
+<p><a id="today" href="v1/latest.json">Today's picture</a></p>
+<script>
+fetch("v1/latest.json").then(r => r.json()).then(a => {
+  document.getElementById("today").textContent = a.date + ": " + a.title;
+}).catch(() => {});
+</script>
+</body>
+</html>

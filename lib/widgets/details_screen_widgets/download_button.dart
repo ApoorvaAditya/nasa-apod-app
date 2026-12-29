@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_save/image_save.dart';
 import 'package:nasa_apod_app/services/settings_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -9,7 +9,7 @@ class DownloadButton extends StatelessWidget {
 
   final GlobalKey<ScaffoldState>? scaffoldKey;
   final String url;
-  const DownloadButton({this.scaffoldKey, required this.url});
+  const DownloadButton({super.key, this.scaffoldKey, required this.url});
 
   Future<void> _saveImage(BuildContext context) async {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -29,23 +29,23 @@ class DownloadButton extends StatelessWidget {
     final SettingsProvider settings = Provider.of<SettingsProvider>(context, listen: false);
     http.Response response;
     bool errorEncountered = false;
-    bool? success = false;
+    final String albumName = settings.getAlbumName();
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     try {
+      if (!await Gal.hasPermission(toAlbum: true)) {
+        await Gal.requestPermission(toAlbum: true);
+      }
       response = await http.get(Uri.parse(url));
-      success = await ImageSave.saveImage(
-        response.bodyBytes,
-        "jpg",
-        albumName: settings.getAlbumName(),
-      );
+      await Gal.putImageBytes(response.bodyBytes, album: albumName);
     } catch (_) {
       errorEncountered = true;
     }
 
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
-        content: (success! && !errorEncountered)
-            ? const Text('Saved Image to $albumName')
+        content: !errorEncountered
+            ? Text('Saved Image to $albumName')
             : const Text('Failed to save image.'),
         backgroundColor: Colors.black,
       ),

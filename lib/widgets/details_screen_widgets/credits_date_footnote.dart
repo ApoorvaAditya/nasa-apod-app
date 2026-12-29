@@ -17,15 +17,15 @@ class CreditsDateFootnote extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
         if (spaceMedia.credits != null) ...[
-          const Icon(
-            Icons.copyright,
+          Icon(
+            spaceMedia.copyright != null ? Icons.copyright : Icons.photo_camera,
             color: Colors.white54,
           ),
           const SizedBox(width: 10),
           SizedBox(
             width: MediaQuery.of(context).size.width * 0.5,
             child: HtmlWidget(
-              spaceMedia.credits!.split('<br>')[1].trim(),
+              spaceMedia.credits!,
               textStyle: const TextStyle(
                 color: Colors.white54,
               ),

@@ -66,7 +66,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final titleTheme = Theme.of(context).textTheme.headline1;
+    final titleTheme = Theme.of(context).textTheme.displayLarge;
     final double topPadding = MediaQuery.of(context).padding.top;
     bool pageViewWasSetup = false;
 

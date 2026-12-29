@@ -44,7 +44,7 @@ class ImageCard extends StatelessWidget {
           children: <Widget>[
             CardImage(
               index: index,
-              url: spaceMedia.url,
+              url: spaceMedia.displayImageUrl,
               type: spaceMedia.type,
             ),
             const TextBackground(cardBorderRadius: cardBorderRadius),
@@ -62,7 +62,7 @@ class ImageCard extends StatelessWidget {
 
 class CardImage extends StatelessWidget {
   final int index;
-  final String url;
+  final String? url;
   final String type;
 
   const CardImage({
@@ -181,7 +181,7 @@ class SpaceMediaMinimizedTitle extends StatelessWidget {
           fontSize: 30,
           decoration: TextDecoration.none,
           fontWeight: FontWeight.normal,
-          fontFamily: Theme.of(context).textTheme.headline1!.fontFamily,
+          fontFamily: Theme.of(context).textTheme.displayLarge!.fontFamily,
         ),
       ),
     );

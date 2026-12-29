@@ -50,7 +50,7 @@ class DetailPage extends StatelessWidget {
   }
 }
 
-class DetailsAppBar extends StatelessWidget with PreferredSizeWidget {
+class DetailsAppBar extends StatelessWidget implements PreferredSizeWidget {
   final GlobalKey<ScaffoldState> scaffoldKey;
   final SpaceMedia spaceMedia;
   final String? comingFrom;
@@ -85,18 +85,19 @@ class DetailsAppBar extends StatelessWidget with PreferredSizeWidget {
           spaceMedia: spaceMedia,
           comingFrom: comingFrom,
         ),
-        WallpaperButton(
-          url: spaceMedia.hdImageUrl ?? spaceMedia.url,
-          scaffoldKey: scaffoldKey,
-          context: context,
-        ),
-        if (spaceMedia.type == 'image')
+        if (spaceMedia.type == 'image') ...[
+          WallpaperButton(
+            url: spaceMedia.hdImageUrl ?? spaceMedia.url,
+            scaffoldKey: scaffoldKey,
+            context: context,
+          ),
           DownloadButton(
             scaffoldKey: scaffoldKey,
             url: spaceMedia.hdImageUrl ?? spaceMedia.url,
           ),
+        ],
         ShareButton(
-          url: spaceMedia.url,
+          url: spaceMedia.shareUrl,
         ),
       ],
     );
@@ -129,14 +130,14 @@ class SpaceMediaImage extends StatelessWidget {
                 ),
               ),
             );
-          } else if (spaceMedia.type == 'video') {
+          } else {
             Utils.launchURL(spaceMedia.url);
           }
         },
         child: Hero(
           tag: index,
           child: SpaceDisplayImage(
-            url: spaceMedia.url,
+            url: spaceMedia.displayImageUrl,
             type: spaceMedia.type,
           ),
         ),
@@ -199,7 +200,7 @@ class SpaceMediaTitle extends StatelessWidget {
           fontSize: 30,
           decoration: TextDecoration.none,
           fontWeight: FontWeight.normal,
-          fontFamily: Theme.of(context).textTheme.headline1!.fontFamily,
+          fontFamily: Theme.of(context).textTheme.displayLarge!.fontFamily,
         ),
       ),
     );

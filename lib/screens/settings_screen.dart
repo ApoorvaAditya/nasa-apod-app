@@ -1,6 +1,5 @@
-import 'package:app_review/app_review.dart';
+import 'package:in_app_review/in_app_review.dart';
 import 'package:flutter/material.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:nasa_apod_app/constants.dart';
 import 'package:nasa_apod_app/services/settings_provider.dart';
 import 'package:nasa_apod_app/strings.dart';
@@ -108,10 +107,10 @@ class SettingsScreen extends StatelessWidget {
                 WallpaperCropMethod.alwaysFitWidth: 'Always fit image horizontally',
                 WallpaperCropMethod.alwaysFit: 'Always fit whole image',
               },
-              icons: const [
-                MdiIcons.arrowExpandAll,
-                MdiIcons.arrowExpandVertical,
-                MdiIcons.arrowExpandHorizontal,
+              icons: [
+                Icons.open_in_full,
+                Icons.height,
+                Icons.swap_horiz,
                 Icons.fullscreen,
               ],
               onTap: (index) {
@@ -129,8 +128,8 @@ class SettingsScreen extends StatelessWidget {
                 DefaultWallpaperScreen.lockScreen: 'Lock Screen',
                 DefaultWallpaperScreen.bothScreens: 'Both Screens',
               },
-              icons: const [
-                MdiIcons.commentQuestion,
+              icons: [
+                Icons.help_outline,
                 Icons.home,
                 Icons.screen_lock_portrait,
                 Icons.filter,
@@ -170,7 +169,7 @@ class SettingsScreen extends StatelessWidget {
             ButtonListTile(
               title: 'Write a Review!',
               onTap: () {
-                AppReview.storeListing;
+                InAppReview.instance.openStoreListing();
               },
             ),
             const SizedBox(height: 8),
@@ -643,7 +642,7 @@ OutlineInputBorder buildWhiteOutlineBorder() {
 OutlineInputBorder buildErrorOutlineInputBorder(BuildContext context) {
   return OutlineInputBorder(
     borderSide: BorderSide(
-      color: Theme.of(context).errorColor,
+      color: Theme.of(context).colorScheme.error,
     ),
   );
 }

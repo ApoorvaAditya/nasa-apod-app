@@ -50,7 +50,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
         InitializationSettings(android: androidInitializationSettings, iOS: iosInitializationSettings);
     flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
     await flutterLocalNotificationsPlugin.initialize(
-      initializationSettings,
+      settings: initializationSettings,
       onDidReceiveNotificationResponse: onSelectNotification,
     );
   }
@@ -78,10 +78,10 @@ class _LoadingScreenState extends State<LoadingScreen> {
         NotificationDetails(android: androidPlatformChannelSpecifics, iOS: iOSPlatformChannelSpecifics);
 
     await flutterLocalNotificationsPlugin.show(
-      0,
-      title,
-      body,
-      platformChannelSpecifics,
+      id: 0,
+      title: title,
+      body: body,
+      notificationDetails: platformChannelSpecifics,
     );
   }
 
@@ -118,8 +118,9 @@ class _LoadingScreenState extends State<LoadingScreen> {
             settings.setLatestDate(value: currentDate);
 
             final SpaceMedia? spaceMedia = await getAPOD(date: currentDate);
-            if (spaceMedia != null) {
-              final Response response = await get(Uri.parse(spaceMedia.url));
+            final String? imageUrl = spaceMedia?.displayImageUrl;
+            if (spaceMedia != null && imageUrl != null) {
+              final Response response = await get(Uri.parse(imageUrl));
               final Directory documentDirectory = await getApplicationDocumentsDirectory();
               final File file = File(join(documentDirectory.path, 'daily.png'));
               await file.writeAsBytes(response.bodyBytes);
@@ -136,6 +137,8 @@ class _LoadingScreenState extends State<LoadingScreen> {
                   summaryText: parseFragment(spaceMedia.description).text,
                 ),
               );
+            } else if (spaceMedia != null) {
+              showNotification(title: 'New Picture Available', body: spaceMedia.title);
             }
           }
         }
