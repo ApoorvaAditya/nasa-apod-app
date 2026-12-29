@@ -10,28 +10,34 @@ jobs:
       - run: |
           set +e
           UA="apod-feed probe (+https://github.com/ApoorvaAditya/nasa-apod-app)"
-          B="https://science.nasa.gov/wp-json/wp/v2/image-article?categories=22766"
-          curl -sS -A "$UA" "$B&per_page=100&_fields=id,date,modified,link,title,content,acf,featured_image_url,source_asset_url,migration_source_url,meta,excerpt" -o recent.json; sleep 2
-          curl -sS -A "$UA" "$B&per_page=5&order=asc&_fields=id,date,modified,link,title,content,acf,featured_image_url,source_asset_url,migration_source_url,meta,excerpt" -o old.json; sleep 2
-          curl -sS -A "$UA" "$B&per_page=20&after=2023-06-01T00:00:00&before=2023-06-21T00:00:00&_fields=id,date,modified,link,title,content,acf,featured_image_url,source_asset_url,migration_source_url,meta,excerpt" -o mid.json
+          B="https://science.nasa.gov/wp-json/wp/v2/image-article?categories=22766&_fields=id,date,modified,link,title,content,featured_image_url,migration_source_url"
+          curl -sS -A "$UA" "$B&per_page=100" -o a.json; sleep 2
+          curl -sS -A "$UA" "$B&per_page=100&after=2023-03-01T00:00:00&before=2023-06-21T00:00:00" -o b.json; sleep 2
+          curl -sS -A "$UA" "$B&per_page=100&after=2005-01-01T00:00:00&before=2005-04-01T00:00:00" -o c.json; sleep 2
+          curl -sSI -A "$UA" "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/uranus.jpg" | grep -i '^HTTP\|content-length\|content-type'; sleep 1
+          curl -sSI -A "$UA" "https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2026/december/uranus.jpg" | grep -i '^HTTP\|content-length\|content-type'
           python3 - <<'PY'
-          import json,re
-          def show(p,label):
-              print('#####',label,p['date'],p['modified'],p['link'])
-              print('TITLE',p['title'])
-              for k in ('acf','featured_image_url','source_asset_url','migration_source_url','meta','excerpt'):
-                  print(k.upper(), json.dumps(p.get(k))[:1500])
-              c=p['content']['rendered']
-              c=re.sub(r'\s(srcset|sizes)="[^"]*"','',c)
-              i=c.find('media-detail-hero__media')
-              print('CONTENT', len(c))
-              print(c[i-50:])
-          r=json.load(open('recent.json')); o=json.load(open('old.json')); m=json.load(open('mid.json'))
-          show(r[0],'recent image')
-          vids=[p for p in r+m if 'youtube' in p['content']['rendered'] or '<video' in p['content']['rendered'] or 'vimeo' in p['content']['rendered']]
-          print('VIDEOS', [p['date'] for p in vids])
-          if vids: show(vids[0],'video')
-          show(o[0],'oldest')
-          print('DATES recent', [p['date'][:10] for p in r][:100])
-          print('DATES mid', [p['date'][:10] for p in m])
+          import json,re,collections
+          posts=json.load(open('a.json'))+json.load(open('b.json'))+json.load(open('c.json'))
+          labels=collections.Counter(); kinds=collections.Counter(); shown=collections.Counter()
+          for p in posts:
+              c=re.sub(r'\s(srcset|sizes)="[^"]*"','',p['content']['rendered'])
+              for l in re.findall(r'<th scope="row"[^>]*>([^<]*)</th>',c): labels[l.strip()]+=1
+              i=c.find('media-detail-hero__media'); j=c.find('<h1',i)
+              hero=c[i:j]
+              tags=tuple(sorted(set(re.findall(r'<(img|iframe|video|source|object|embed|audio|a)\b',hero))))
+              kinds[tags]+=1
+              if 'img' not in tags or shown[tags]==0:
+                  if shown[tags]<2:
+                      shown[tags]+=1
+                      print('#####',p['date'],p['link'],tags,'FEAT',p['featured_image_url'],'MIG',p['migration_source_url'])
+                      print(hero[:2500])
+          print('LABELS',labels.most_common())
+          print('KINDS',kinds.most_common())
+          d=[p['date'][:10] for p in json.load(open('c.json'))]; print('2005 count',len(d))
+          # a credit row sample with copyright wording
+          for p in posts:
+              m=re.search(r'Credit[^<]*</th>\s*<td[^>]*>([\s\S]*?)</td>',p['content']['rendered'])
+              if m and 'opyright' in p['content']['rendered'][:p['content']['rendered'].find('</table>')]:
+                  print('COPY', p['date'], re.findall(r'<th scope="row"[^>]*>([^<]*)</th>',p['content']['rendered'])); print(m.group(1)[:600]); break
           PY
