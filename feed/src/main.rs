@@ -3,11 +3,12 @@ mod parse;
 mod store;
 
 use anyhow::{bail, Context, Result};
-use chrono::{Duration as Days, FixedOffset, NaiveDate, Utc};
+use chrono::{Duration as Days, NaiveDate, Utc};
 use clap::{Parser, Subcommand};
-use futures::stream::{self, StreamExt};
+use parse::Post;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use store::Store;
 
 const USER_AGENT: &str = concat!(
@@ -15,6 +16,12 @@ const USER_AGENT: &str = concat!(
     env!("CARGO_PKG_VERSION"),
     " (static mirror for a personal app; +https://github.com/ApoorvaAditya/nasa-apod-app)"
 );
+
+/// APOD's posts on science.nasa.gov: the "image-article" type in the APOD category.
+const API: &str = "https://science.nasa.gov/wp-json/wp/v2/image-article";
+const APOD_CATEGORY: u32 = 22766;
+const FIELDS: &str = "id,date,modified,link,title,content,featured_image_url";
+const PER_PAGE: usize = 100;
 
 #[derive(Parser)]
 #[command(about = "Builds a static JSON feed of NASA's Astronomy Picture of the Day")]
@@ -25,206 +32,193 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Download pages that are not in the data directory yet, then build the feed.
+    /// Fetch new and changed days from science.nasa.gov and rebuild the indexes.
+    /// Does a full sync of the whole archive when the feed is empty or with --full.
     Update {
         /// Data directory (the apod-data branch). The feed is written to its v1/ folder.
         #[arg(long, default_value = "site")]
         data: PathBuf,
-        /// Requests in flight at once. Keep this small: apod.nasa.gov is a small site.
-        #[arg(long, default_value_t = 2)]
-        concurrency: usize,
-        /// Pause after each request, per worker, in milliseconds.
-        #[arg(long, default_value_t = 750)]
+        /// Re-download the whole archive (about 116 requests), rewriting every day.
+        #[arg(long)]
+        full: bool,
+        /// For a normal run, pick up posts changed in the last N days.
+        #[arg(long, default_value_t = 4)]
+        lookback_days: i64,
+        /// Pause between requests, in milliseconds.
+        #[arg(long, default_value_t = 1500)]
         delay_ms: u64,
-        /// Stop starting new requests after this many minutes (progress is saved as it goes).
-        #[arg(long, default_value_t = 300)]
-        time_budget_mins: u64,
-        /// Most pages to request in one run.
-        #[arg(long, default_value_t = 20_000)]
-        max_requests: usize,
-        /// Download the newest N days again even if we have them, to pick up same-day fixes.
-        #[arg(long, default_value_t = 2)]
-        refresh_days: i64,
-        /// Only consider days from this date on (handy for testing).
-        #[arg(long)]
-        since: Option<NaiveDate>,
-        /// Only consider days up to this date.
-        #[arg(long)]
-        until: Option<NaiveDate>,
     },
-    /// Parse every downloaded page and rebuild the whole feed (no network).
-    Build {
+    /// Rebuild index.json, latest.json and years/*.json from the per-day files.
+    Index {
         #[arg(long, default_value = "site")]
         data: PathBuf,
     },
-    /// Fetch and print one day without saving it.
-    Fetch { date: NaiveDate },
-    /// Parse a saved page from disk and print the result.
-    ParseFile { date: NaiveDate, path: PathBuf },
-}
-
-enum Outcome {
-    Page(Vec<u8>),
-    Missing,
-}
-
-/// "Today" for APOD, which changes over at midnight US Eastern. UTC-5 is close enough
-/// (an hour late in summer, which is the safe side).
-fn apod_today() -> NaiveDate {
-    Utc::now()
-        .with_timezone(&FixedOffset::west_opt(5 * 3600).unwrap())
-        .date_naive()
+    /// Fetch and print the posts for a range of days, without saving.
+    Show {
+        from: NaiveDate,
+        #[arg(default_value = None)]
+        to: Option<NaiveDate>,
+    },
 }
 
 fn client() -> Result<reqwest::Client> {
     Ok(reqwest::Client::builder()
         .user_agent(USER_AGENT)
-        .timeout(Duration::from_secs(40))
+        .timeout(Duration::from_secs(90))
         .gzip(true)
         .build()?)
 }
 
-async fn fetch_day(client: &reqwest::Client, date: NaiveDate) -> Result<Outcome> {
-    let url = parse::page_url(date);
-    let mut wait = Duration::from_secs(5);
-    for attempt in 1..=4 {
-        match client.get(&url).send().await {
-            Ok(resp) if resp.status() == reqwest::StatusCode::NOT_FOUND => {
-                return Ok(Outcome::Missing)
-            }
+struct Page {
+    posts: Vec<Post>,
+    total_pages: Option<usize>,
+}
+
+async fn get_page(client: &reqwest::Client, query: &[(&str, String)], page: usize) -> Result<Page> {
+    let mut params: Vec<(&str, String)> = vec![
+        ("categories", APOD_CATEGORY.to_string()),
+        ("per_page", PER_PAGE.to_string()),
+        ("page", page.to_string()),
+        ("_fields", FIELDS.to_string()),
+    ];
+    params.extend(query.iter().cloned());
+    let mut wait = Duration::from_secs(10);
+    for attempt in 1..=5 {
+        match client.get(API).query(&params).send().await {
             Ok(resp) if resp.status().is_success() => {
-                return Ok(Outcome::Page(resp.bytes().await?.to_vec()));
+                let total_pages = resp
+                    .headers()
+                    .get("x-wp-totalpages")
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(|v| v.parse().ok());
+                let posts: Vec<Post> = resp.json().await.context("decoding API response")?;
+                return Ok(Page { posts, total_pages });
+            }
+            // WordPress answers 400 for a page past the end.
+            Ok(resp) if resp.status() == reqwest::StatusCode::BAD_REQUEST && page > 1 => {
+                return Ok(Page {
+                    posts: Vec::new(),
+                    total_pages: None,
+                });
             }
             Ok(resp) => {
                 let status = resp.status();
                 if !(status.is_server_error() || status == reqwest::StatusCode::TOO_MANY_REQUESTS) {
-                    bail!("{url}: HTTP {status}");
+                    bail!("page {page}: HTTP {status}");
                 }
-                eprintln!("{url}: HTTP {status}, attempt {attempt}");
+                eprintln!("page {page}: HTTP {status}, attempt {attempt}");
             }
-            Err(e) => eprintln!("{url}: {e}, attempt {attempt}"),
+            Err(e) => eprintln!("page {page}: {e}, attempt {attempt}"),
         }
         tokio::time::sleep(wait).await;
-        wait *= 3;
+        wait *= 2;
     }
-    bail!("{url}: gave up after retries")
+    bail!("page {page}: gave up after retries")
 }
 
-struct UpdateArgs {
-    data: PathBuf,
-    concurrency: usize,
-    delay_ms: u64,
-    time_budget_mins: u64,
-    max_requests: usize,
-    refresh_days: i64,
-    since: Option<NaiveDate>,
-    until: Option<NaiveDate>,
-}
-
-async fn update(a: UpdateArgs) -> Result<()> {
-    let store = Store::new(&a.data)?;
-    let mut missing = store.missing()?;
-    let today = apod_today();
-    let start = a
-        .since
-        .unwrap_or_else(model::first_date)
-        .max(model::first_date());
-    let end = a.until.unwrap_or(today).min(today);
-    let refresh_from = today - Days::days(a.refresh_days.max(0));
-    let recheck_missing_from = today - Days::days(7);
-
-    // Newest first, so a daily run always gets today before working on the backlog.
-    let mut todo = Vec::new();
-    let mut d = end;
-    while d >= start {
-        let known_missing = missing.contains_key(&d) && d < recheck_missing_from;
-        if (!store.has_raw(d) && !known_missing) || d > refresh_from {
-            todo.push(d);
-        }
-        d -= Days::days(1);
-    }
-    todo.truncate(a.max_requests);
-    eprintln!("{} days to fetch ({start}..={end})", todo.len());
-
+/// Fetch every page of a query, oldest first, pausing between requests.
+async fn get_all(query: Vec<(&str, String)>, delay: Duration) -> Result<Vec<Post>> {
     let client = client()?;
-    let deadline = Instant::now() + Duration::from_secs(a.time_budget_mins * 60);
-    let delay = Duration::from_millis(a.delay_ms);
-    let (mut saved, mut gone, mut failed) = (0usize, 0usize, 0usize);
-
-    let mut results = stream::iter(todo)
-        .take_while(|_| futures::future::ready(Instant::now() < deadline))
-        .map(|date| {
-            let client = &client;
-            async move {
-                let r = fetch_day(client, date).await;
-                tokio::time::sleep(delay).await;
-                (date, r)
+    let mut all = Vec::new();
+    let mut page = 1;
+    loop {
+        let p = get_page(&client, &query, page).await?;
+        let n = p.posts.len();
+        all.extend(p.posts);
+        if let Some(total) = p.total_pages {
+            if page == 1 || page % 10 == 0 {
+                eprintln!("page {page} of {total}: {} posts so far", all.len());
             }
-        })
-        .buffer_unordered(a.concurrency.max(1));
-
-    while let Some((date, r)) = results.next().await {
-        match r {
-            Ok(Outcome::Page(bytes)) => {
-                store.write_raw(date, &bytes)?;
-                missing.remove(&date);
-                saved += 1;
+            if page >= total {
+                break;
             }
-            Ok(Outcome::Missing) => {
-                missing.insert(date, today);
-                gone += 1;
+        }
+        if n < PER_PAGE {
+            break;
+        }
+        page += 1;
+        tokio::time::sleep(delay).await;
+    }
+    Ok(all)
+}
+
+/// Parse posts into one entry per day. When two posts claim the same day, the most
+/// recently modified wins.
+fn to_days(posts: &[Post]) -> (BTreeMap<NaiveDate, model::Apod>, usize) {
+    let mut best: BTreeMap<NaiveDate, (String, model::Apod)> = BTreeMap::new();
+    let mut failed = 0;
+    for post in posts {
+        match parse::parse_post(post) {
+            Ok(apod) => {
+                let keep = best
+                    .get(&apod.date)
+                    .is_none_or(|(modified, _)| post.modified > *modified);
+                if keep {
+                    best.insert(apod.date, (post.modified.clone(), apod));
+                }
             }
             Err(e) => {
-                eprintln!("{date}: {e:#}");
+                eprintln!("{} ({}): {e:#}", post.link, post.id);
                 failed += 1;
             }
         }
-        if (saved + gone + failed) % 250 == 0 {
-            store.write_missing(&missing)?;
-            eprintln!("progress: {saved} downloaded, {gone} no page, {failed} failed");
-        }
     }
-    drop(results);
-    store.write_missing(&missing)?;
-    eprintln!("download done: {saved} downloaded, {gone} no page, {failed} failed");
-    build(&store)?;
-    // A day or two failing is normal (a slow server). Many failing means something is wrong.
-    if failed > 25 && failed * 10 > saved {
-        bail!("{failed} days failed to download");
-    }
-    Ok(())
+    (best.into_iter().map(|(d, (_, a))| (d, a)).collect(), failed)
 }
 
-fn build(store: &Store) -> Result<()> {
-    let pages = store.raw_pages()?;
-    let mut kept = std::collections::BTreeSet::new();
-    let mut failed = Vec::new();
-    for (date, path) in &pages {
-        let bytes = std::fs::read(path)?;
-        match parse::parse_page(*date, &parse::decode(&bytes)) {
-            Ok(apod) => {
-                store.write_day(&apod)?;
-                kept.insert(*date);
-            }
-            Err(e) => {
-                eprintln!("{date}: {e:#}");
-                failed.push(*date);
+async fn update(data: PathBuf, full: bool, lookback_days: i64, delay_ms: u64) -> Result<()> {
+    let store = Store::new(&data)?;
+    let delay = Duration::from_millis(delay_ms);
+    let full = full || store.is_empty()?;
+
+    let posts = if full {
+        eprintln!("full sync of the archive");
+        get_all(
+            vec![("orderby", "date".into()), ("order", "asc".into())],
+            delay,
+        )
+        .await?
+    } else {
+        let since = (Utc::now() - Days::days(lookback_days.max(1)))
+            .format("%Y-%m-%dT%H:%M:%S")
+            .to_string();
+        eprintln!("posts changed since {since}");
+        get_all(
+            vec![
+                ("modified_after", since),
+                ("orderby", "modified".into()),
+                ("order", "asc".into()),
+            ],
+            delay,
+        )
+        .await?
+    };
+
+    let (days, failed) = to_days(&posts);
+    for apod in days.values() {
+        store.write_day(apod)?;
+    }
+    if full {
+        // Only prune when the sync looks complete, so a short API answer can't wipe the feed.
+        let keep: BTreeSet<NaiveDate> = days.keys().copied().collect();
+        if keep.len() > 11_000 {
+            let removed = store.prune(&keep)?;
+            if removed > 0 {
+                eprintln!("removed {removed} days that are no longer on the site");
             }
         }
     }
-    store.prune_days(&kept)?;
     let index = store.rebuild_indexes()?;
     eprintln!(
-        "feed built: {} days, latest {:?}, {} pages failed to parse",
+        "{} posts fetched, {} days written, {failed} failed to parse; feed has {} days, latest {:?}, {} missing",
+        posts.len(),
+        days.len(),
         index.count,
         index.latest_date,
-        failed.len()
+        index.missing_dates.len()
     );
-    if failed.len() > 50 {
-        bail!(
-            "{} pages failed to parse, which looks like a parser bug",
-            failed.len()
-        );
+    if failed > 25 {
+        bail!("{failed} posts failed to parse, which looks like the page layout changed");
     }
     Ok(())
 }
@@ -234,114 +228,31 @@ async fn main() -> Result<()> {
     match Cli::parse().cmd {
         Cmd::Update {
             data,
-            concurrency,
+            full,
+            lookback_days,
             delay_ms,
-            time_budget_mins,
-            max_requests,
-            refresh_days,
-            since,
-            until,
-        } => {
-            update(UpdateArgs {
-                data,
-                concurrency,
-                delay_ms,
-                time_budget_mins,
-                max_requests,
-                refresh_days,
-                since,
-                until,
-            })
-            .await
-        }
-        Cmd::Build { data } => build(&Store::new(&data)?),
-        Cmd::Fetch { date } => match fetch_day(&client()?, date).await? {
-            Outcome::Page(bytes) => {
-                let a = parse::parse_page(date, &parse::decode(&bytes))?;
-                println!("{}", serde_json::to_string_pretty(&a)?);
-                Ok(())
-            }
-            Outcome::Missing => bail!("no APOD page for {date}"),
-        },
-        Cmd::ParseFile { date, path } => {
-            let bytes = std::fs::read(&path).with_context(|| path.display().to_string())?;
-            let a = parse::parse_page(date, &parse::decode(&bytes))?;
-            println!("{}", serde_json::to_string_pretty(&a)?);
+        } => update(data, full, lookback_days, delay_ms).await,
+        Cmd::Index { data } => {
+            let index = Store::new(&data)?.rebuild_indexes()?;
+            println!("{}", serde_json::to_string_pretty(&index)?);
             Ok(())
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use model::MediaType;
-
-    fn date(s: &str) -> NaiveDate {
-        s.parse().unwrap()
-    }
-
-    #[test]
-    fn modern_image_page() {
-        let html = include_str!("../tests/fixtures/image.html");
-        let a = parse::parse_page(date("2023-07-01"), html).unwrap();
-        assert_eq!(a.title, "M27: Not a Comet");
-        assert_eq!(a.media_type, MediaType::Image);
-        assert_eq!(
-            a.url.as_deref(),
-            Some("https://apod.nasa.gov/apod/image/2307/M27_Mazlin_960.jpg")
-        );
-        assert_eq!(
-            a.hdurl.as_deref(),
-            Some("https://apod.nasa.gov/apod/image/2307/M27_Mazlin_2000.jpg")
-        );
-        assert_eq!(a.credits.as_deref(), Some("Mark Mazlin"));
-        assert_eq!(a.copyright.as_deref(), Some("Mark Mazlin"));
-        assert!(
-            a.explanation.starts_with("While hunting for comets"),
-            "{}",
-            a.explanation
-        );
-        assert!(
-            a.explanation.ends_with("Dumbbell Nebula."),
-            "{}",
-            a.explanation
-        );
-        assert!(!a.explanation.contains("Tomorrow"));
-        assert!(a
-            .explanation_html
-            .contains("href=\"https://apod.nasa.gov/apod/ap220928.html\""));
-        assert_eq!(a.page_url, "https://apod.nasa.gov/apod/ap230701.html");
-    }
-
-    #[test]
-    fn youtube_page() {
-        let html = include_str!("../tests/fixtures/video.html");
-        let a = parse::parse_page(date("2023-06-20"), html).unwrap();
-        assert_eq!(a.title, "Moon Shadow over Earth");
-        assert_eq!(a.media_type, MediaType::Video);
-        assert_eq!(
-            a.url.as_deref(),
-            Some("https://www.youtube.com/embed/abc_DEF-123?rel=0")
-        );
-        assert_eq!(
-            a.thumbnail_url.as_deref(),
-            Some("https://img.youtube.com/vi/abc_DEF-123/hqdefault.jpg")
-        );
-        assert_eq!(a.copyright, None);
-        assert_eq!(a.credits.as_deref(), Some("NASA, JAXA"));
-    }
-
-    #[test]
-    fn old_latin1_page() {
-        let bytes = include_bytes!("../tests/fixtures/old_latin1.html");
-        let a = parse::parse_page(date("1995-06-20"), &parse::decode(bytes)).unwrap();
-        assert_eq!(a.title, "Pleiades Star Cluster");
-        assert_eq!(a.media_type, MediaType::Image);
-        assert_eq!(
-            a.hdurl.as_deref(),
-            Some("https://apod.nasa.gov/apod/image/pleiades2.gif")
-        );
-        assert!(a.explanation.contains("Ångström"), "{}", a.explanation);
+        Cmd::Show { from, to } => {
+            let to = to.unwrap_or(from);
+            let posts = get_all(
+                vec![
+                    ("after", format!("{}T00:00:00", from - Days::days(1))),
+                    ("before", format!("{}T23:59:59", to + Days::days(1))),
+                    ("order", "asc".into()),
+                ],
+                Duration::from_millis(1500),
+            )
+            .await?;
+            let (days, _) = to_days(&posts);
+            for apod in days.values().filter(|a| a.date >= from && a.date <= to) {
+                println!("{}", serde_json::to_string_pretty(apod)?);
+            }
+            Ok(())
+        }
     }
 }

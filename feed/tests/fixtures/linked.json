@@ -1,0 +1,14 @@
+{
+ "id": 1,
+ "date": "2026-12-28T00:05:00",
+ "modified": "2026-12-28T00:05:00",
+ "link": "https://science.nasa.gov/image-article/apod-2026-december-28-moon-corona-halo-and-arcs-over-manitoba/",
+ "title": {
+  "rendered": "APOD: 2026 December 28 &#8211; Moon Corona, Halo, and Arcs over Manitoba"
+ },
+ "content": {
+  "rendered": "<div class=\"hds-media-detail-hero\"><div class=\"media-detail-hero__media margin-bottom-6\">\n\t\t\t\t<div id=\"\" class=\"hds-media hds-module wp-block-image\"><div class=\"margin-left-auto margin-right-auto nasa-block-align-full\"><div class=\"hds-media-wrapper margin-left-auto margin-right-auto\"><figure class=\"hds-media-inner hds-cover-wrapper hds-media-ratio-fit \"><a href=\"https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2026/december/MoonHalo_Mckean_5612.jpg\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"View image source (opens in a new tab)\"><img decoding=\"async\" width=\"1280\" height=\"1182\" src=\"https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/MoonHalo_Mckean_5612.jpg?w=1280&amp;h=1182&amp;fit=clip\" class=\"attachment-2048x2048 size-2048x2048\" alt=\"\" style=\"transform-origin: 50% 50%; object-position: 50% 50%; object-fit: cover;\" block_context=\"nasa-block\" loading=\"lazy\" /></a></figure></div></div></div>\t\t\t</div>\n\t\t\n\t\t\t\t\t\t\t\t\t\n<h1 class=\"display-48 margin-top-0 margin-bottom-3\">Moon Corona, Halo, and Arcs over Manitoba</h1>\n<div class=\"grid-row media-detail-hero__content-row\"><div class=\"grid-col-12 desktop:grid-col-6\">\n<p class=\"p-md margin-0 media-detail-hero__description\">\n<strong>Explanation:</strong> A ring around the Moon.<br><br><strong>Tomorrow&#8217;s picture:</strong> something</p></div>\n<div class=\"grid-col-12 desktop:grid-col-5\"><table class=\"media-detail-hero__meta-table width-full\"><tbody>\n<tr class=\"media-detail-hero__meta-row\"><th scope=\"row\" class=\"label padding-y-1\">Date:</th><td class=\"p-sm padding-y-1\">December 22, 2026</td></tr>\n<tr class=\"media-detail-hero__meta-row\"><th scope=\"row\" class=\"label padding-y-1\">Credit &amp; Copyright</th><td class=\"p-sm padding-y-1\">\n<a href=\"https://example.com/mckean\">Matt McKean</a></td></tr>\n<tr class=\"media-detail-hero__meta-row\"><th scope=\"row\" class=\"label padding-y-1\">Authors &amp; editors:</th><td class=\"p-sm padding-y-1\">Robert Nemiroff</td></tr>\n</tbody></table></div></div></div>"
+ },
+ "featured_image_url": "x",
+ "migration_source_url": ""
+}

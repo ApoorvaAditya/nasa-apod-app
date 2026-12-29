@@ -1,61 +1,50 @@
-//! Turns one apod.nasa.gov page into an [`Apod`].
+//! Turns one APOD post from science.nasa.gov's WordPress API into an [`Apod`].
 //!
-//! APOD pages are hand-written HTML going back to 1995, so the parser is lenient:
-//! it looks for landmarks (the first media element, the bold "Credit" label, the
-//! bold "Explanation:" label) instead of relying on exact structure.
+//! APOD now lives at science.nasa.gov, and the old apod.nasa.gov day pages
+//! redirect there. Every day, back to 1995, is a WordPress "image-article" whose
+//! rendered content has the same layout:
+//!
+//! ```text
+//! .media-detail-hero__media        the picture (img, maybe wrapped in a link to the
+//!                                  full size file), a YouTube iframe, or a <video>
+//! h1                               the title
+//! .media-detail-hero__description  "Explanation:" ... "Tomorrow's picture:" ...
+//! tr (meta table)                  Date / Credit (& Copyright) / Authors & editors
+//! ```
 
 use crate::model::{Apod, MediaType};
 use anyhow::{bail, Result};
 use chrono::NaiveDate;
 use ego_tree::NodeRef;
 use scraper::{ElementRef, Html, Node, Selector};
+use serde::Deserialize;
 use url::Url;
 
-pub fn page_url(date: NaiveDate) -> String {
+#[derive(Deserialize, Debug, Clone)]
+pub struct Rendered {
+    pub rendered: String,
+}
+
+/// The fields we ask the API for.
+#[derive(Deserialize, Debug, Clone)]
+pub struct Post {
+    pub id: u64,
+    /// Local publish time, e.g. "2026-12-29T00:05:00".
+    pub date: String,
+    pub modified: String,
+    pub link: String,
+    pub title: Rendered,
+    pub content: Rendered,
+    #[serde(default)]
+    pub featured_image_url: Option<String>,
+}
+
+/// The classic apod.nasa.gov address for a day (now a redirect to science.nasa.gov).
+pub fn classic_url(date: NaiveDate) -> String {
     format!(
         "https://apod.nasa.gov/apod/ap{}.html",
         date.format("%y%m%d")
     )
-}
-
-/// Decode raw page bytes. Newer pages are UTF-8; older ones are Windows-1252/Latin-1.
-pub fn decode(bytes: &[u8]) -> String {
-    match std::str::from_utf8(bytes) {
-        Ok(s) => s.to_string(),
-        Err(_) => encoding_rs::WINDOWS_1252.decode(bytes).0.into_owned(),
-    }
-}
-
-pub fn parse_page(date: NaiveDate, html: &str) -> Result<Apod> {
-    let page = page_url(date);
-    let base = Url::parse(&page)?;
-    let doc = Html::parse_document(html);
-
-    let (media_type, url, hdurl, thumbnail_url) = parse_media(&doc, &base);
-    let (credits, credits_html, copyrighted) = parse_credits(&doc, &base);
-    let (explanation, explanation_html) = parse_explanation(&doc, &base);
-    let title = parse_title(&doc);
-
-    let Some(title) = title else {
-        bail!("no title found on {page}");
-    };
-
-    let copyright = if copyrighted { credits.clone() } else { None };
-
-    Ok(Apod {
-        date,
-        title,
-        media_type,
-        url,
-        hdurl,
-        thumbnail_url,
-        explanation,
-        explanation_html,
-        credits,
-        credits_html,
-        copyright,
-        page_url: page,
-    })
 }
 
 fn sel(s: &str) -> Selector {
@@ -70,9 +59,26 @@ fn text_of(el: ElementRef) -> String {
     clean(&el.text().collect::<String>())
 }
 
+fn decode_entities(html: &str) -> String {
+    let frag = Html::parse_fragment(html);
+    clean(&frag.root_element().text().collect::<String>())
+}
+
+/// "APOD: 2026 December 29 – The Rings and Moons of Uranus" -> (date, title)
+fn split_post_title(raw: &str) -> (Option<NaiveDate>, Option<String>) {
+    let t = decode_entities(raw);
+    let t = t.strip_prefix("APOD:").unwrap_or(&t).trim();
+    let (head, rest) = match t.split_once(" \u{2013} ").or_else(|| t.split_once(" - ")) {
+        Some((h, r)) => (h.trim(), Some(r.trim().to_string())),
+        None => (t, None),
+    };
+    let date = NaiveDate::parse_from_str(head, "%Y %B %d").ok();
+    (date, rest.filter(|r| !r.is_empty()))
+}
+
 fn absolute(base: &Url, href: &str) -> Option<String> {
     let href = href.trim();
-    if href.is_empty() || href.starts_with("javascript:") {
+    if href.is_empty() || href == "#" || href.starts_with("javascript:") {
         return None;
     }
     base.join(href).ok().map(|mut u| {
@@ -83,31 +89,17 @@ fn absolute(base: &Url, href: &str) -> Option<String> {
     })
 }
 
-fn is_label(el: ElementRef, needle: &str) -> bool {
-    text_of(el).to_lowercase().contains(needle)
-}
-
-fn parse_title(doc: &Html) -> Option<String> {
-    // The title is the first bold text that isn't one of the page's labels.
-    for b in doc.select(&sel("b")) {
-        let t = text_of(b);
-        let lower = t.to_lowercase();
-        if t.is_empty()
-            || lower.contains("credit")
-            || lower.starts_with("explanation")
-            || lower.contains("tomorrow's picture")
-        {
-            continue;
-        }
-        return Some(t);
+/// A resized "dynamicimage" URL -> the original file under /content/dam/.
+fn original_asset(src: &str) -> Option<String> {
+    let mut u = Url::parse(src).ok()?;
+    if u.host_str() != Some("assets.science.nasa.gov") {
+        return None;
     }
-    // Fall back to <title>, which reads "APOD: 2023 July 1 - M27: Not a Comet".
-    let title = doc.select(&sel("title")).next().map(text_of)?;
-    let after = title
-        .split_once(" - ")
-        .map(|(_, t)| t.trim())
-        .unwrap_or(&title);
-    (!after.is_empty()).then(|| after.to_string())
+    let path = u.path().to_string();
+    let rest = path.strip_prefix("/dynamicimage/assets/")?;
+    u.set_path(&format!("/content/dam/{rest}"));
+    u.set_query(None);
+    Some(u.to_string())
 }
 
 fn youtube_id(src: &str) -> Option<String> {
@@ -122,64 +114,96 @@ fn youtube_id(src: &str) -> Option<String> {
     (!id.is_empty()).then_some(id)
 }
 
-fn parse_media(
-    doc: &Html,
-    base: &Url,
-) -> (MediaType, Option<String>, Option<String>, Option<String>) {
-    // The first media element on the page is the picture of the day.
-    for el in doc.select(&sel("img, iframe, video, embed, object")) {
-        let v = el.value();
-        match v.name() {
-            "img" => {
-                let Some(src) = v.attr("src").and_then(|s| absolute(base, s)) else {
-                    continue;
-                };
-                let hdurl = el
-                    .parent()
-                    .and_then(ElementRef::wrap)
-                    .filter(|p| p.value().name() == "a")
-                    .and_then(|a| a.value().attr("href"))
-                    .and_then(|h| absolute(base, h));
-                return (MediaType::Image, Some(src.clone()), hdurl, Some(src));
-            }
-            "iframe" => {
-                let Some(src) = v.attr("src").and_then(|s| absolute(base, s)) else {
-                    continue;
-                };
-                let thumb = youtube_id(&src)
-                    .map(|id| format!("https://img.youtube.com/vi/{id}/hqdefault.jpg"));
-                let kind =
-                    if src.contains("youtube") || src.contains("vimeo") || src.ends_with(".mp4") {
-                        MediaType::Video
-                    } else {
-                        MediaType::Other
-                    };
-                return (kind, Some(src), None, thumb);
-            }
-            "video" => {
-                let src = v
-                    .attr("src")
-                    .or_else(|| {
-                        el.select(&sel("source"))
-                            .find_map(|s| s.value().attr("src"))
-                    })
-                    .and_then(|s| absolute(base, s));
-                let poster = v.attr("poster").and_then(|p| absolute(base, p));
-                return (MediaType::Video, src, None, poster);
-            }
-            _ => {
-                let src = v
-                    .attr("src")
-                    .or_else(|| v.attr("data"))
-                    .and_then(|s| absolute(base, s));
-                return (MediaType::Other, src, None, None);
-            }
-        }
-    }
-    (MediaType::Other, None, None, None)
+struct Media {
+    kind: MediaType,
+    url: Option<String>,
+    hdurl: Option<String>,
+    thumbnail_url: Option<String>,
 }
 
-/// Serialize a node to HTML, making `href`/`src` absolute and dropping comments and scripts.
+fn parse_media(doc: &Html, base: &Url, featured: Option<String>) -> Media {
+    let other = Media {
+        kind: MediaType::Other,
+        url: None,
+        hdurl: None,
+        thumbnail_url: featured.clone(),
+    };
+    let Some(hero) = doc.select(&sel(".media-detail-hero__media")).next() else {
+        return other;
+    };
+    let Some(el) = hero
+        .select(&sel("img, iframe, video, object, embed, audio"))
+        .next()
+    else {
+        return other;
+    };
+    let v = el.value();
+    match v.name() {
+        "img" => {
+            let src = v.attr("src").and_then(|s| absolute(base, s));
+            let linked = el
+                .ancestors()
+                .take_while(|a| a.id() != hero.id())
+                .filter_map(ElementRef::wrap)
+                .find(|a| a.value().name() == "a")
+                .and_then(|a| a.value().attr("href"))
+                .and_then(|h| absolute(base, h));
+            let hdurl = linked.or_else(|| src.as_deref().and_then(original_asset));
+            Media {
+                kind: MediaType::Image,
+                url: src.clone(),
+                hdurl,
+                thumbnail_url: src.or(featured),
+            }
+        }
+        "iframe" => {
+            let src = v.attr("src").and_then(|s| absolute(base, s));
+            let yt = src.as_deref().and_then(youtube_id);
+            let is_video = yt.is_some()
+                || src
+                    .as_deref()
+                    .is_some_and(|s| s.contains("vimeo.com") || s.contains("youtube"));
+            Media {
+                kind: if is_video {
+                    MediaType::Video
+                } else {
+                    MediaType::Other
+                },
+                url: src,
+                hdurl: None,
+                thumbnail_url: yt
+                    .map(|id| format!("https://img.youtube.com/vi/{id}/hqdefault.jpg"))
+                    .or(featured),
+            }
+        }
+        "video" => {
+            let src = v
+                .attr("src")
+                .or_else(|| {
+                    el.select(&sel("source"))
+                        .find_map(|s| s.value().attr("src"))
+                })
+                .and_then(|s| absolute(base, s));
+            let poster = v.attr("poster").and_then(|p| absolute(base, p));
+            Media {
+                kind: MediaType::Video,
+                url: src,
+                hdurl: None,
+                thumbnail_url: poster.or(featured),
+            }
+        }
+        _ => Media {
+            url: v
+                .attr("src")
+                .or_else(|| v.attr("data"))
+                .and_then(|s| absolute(base, s)),
+            ..other
+        },
+    }
+}
+
+/// Serialize a node to HTML, keeping only links' and images' useful attributes,
+/// making `href`/`src` absolute and dropping scripts and comments.
 fn write_html(node: NodeRef<Node>, base: &Url, out: &mut String) {
     match node.value() {
         Node::Text(t) => {
@@ -200,6 +224,9 @@ fn write_html(node: NodeRef<Node>, base: &Url, out: &mut String) {
             out.push('<');
             out.push_str(name);
             for (k, v) in e.attrs() {
+                if !matches!(k, "href" | "src" | "alt" | "title") {
+                    continue;
+                }
                 let v = if matches!(k, "href" | "src") {
                     absolute(base, v).unwrap_or_else(|| v.to_string())
                 } else {
@@ -240,63 +267,246 @@ fn write_text(node: NodeRef<Node>, out: &mut String) {
     }
 }
 
-/// Collect the nodes after `label` up to (not including) the first one that `stop` says ends the section.
-fn collect_after(
-    label: ElementRef,
-    base: &Url,
-    stop: impl Fn(NodeRef<Node>) -> bool,
-) -> (String, String) {
+fn trim_br(html: &str) -> String {
+    let mut h = html.trim();
+    loop {
+        let before = h;
+        h = h.trim_end_matches("<br>").trim();
+        h = h.trim_start_matches("<br>").trim();
+        if h == before {
+            return h.to_string();
+        }
+    }
+}
+
+fn serialize<'a>(nodes: impl Iterator<Item = NodeRef<'a, Node>>, base: &Url) -> (String, String) {
     let mut html = String::new();
     let mut text = String::new();
-    for sib in label.next_siblings() {
-        if stop(sib) {
-            break;
-        }
-        write_html(sib, base, &mut html);
-        write_text(sib, &mut text);
+    for n in nodes {
+        write_html(n, base, &mut html);
+        write_text(n, &mut text);
     }
-    (clean(&text), clean(&html))
+    (clean(&text), trim_br(&clean(&html)))
 }
 
-fn element_named(node: NodeRef<Node>, names: &[&str]) -> bool {
-    matches!(node.value(), Node::Element(e) if names.contains(&e.name()))
-}
-
-fn parse_credits(doc: &Html, base: &Url) -> (Option<String>, Option<String>, bool) {
-    let Some(label) = doc
-        .select(&sel("b, strong"))
-        .find(|b| is_label(*b, "credit") && !is_label(*b, "explanation"))
-    else {
-        return (None, None, false);
-    };
-    let copyrighted = is_label(label, "copyright");
-    let (text, html) = collect_after(label, base, |n| {
-        element_named(n, &["p", "center", "hr", "table", "h1", "h2"])
-            || (element_named(n, &["b", "strong"])
-                && ElementRef::wrap(n).is_some_and(|b| is_label(b, "explanation")))
-    });
-    let text = text.trim_start_matches(':').trim().to_string();
-    let html = html.trim_start_matches(':').trim().to_string();
-    if text.is_empty() {
-        return (None, None, copyrighted);
-    }
-    (Some(text), Some(html), copyrighted)
+fn bold_text(n: NodeRef<Node>) -> Option<String> {
+    let el = ElementRef::wrap(n)?;
+    matches!(el.value().name(), "strong" | "b").then(|| text_of(el).to_lowercase())
 }
 
 fn parse_explanation(doc: &Html, base: &Url) -> (String, String) {
-    let Some(label) = doc
-        .select(&sel("b, strong"))
-        .find(|b| text_of(*b).to_lowercase().starts_with("explanation"))
-    else {
+    let Some(desc) = doc.select(&sel(".media-detail-hero__description")).next() else {
         return (String::new(), String::new());
     };
-    let (text, html) = collect_after(label, base, |n| {
-        element_named(n, &["p", "center", "hr", "table"])
-            || (element_named(n, &["b", "strong"])
-                && ElementRef::wrap(n).is_some_and(|b| {
-                    let t = text_of(b).to_lowercase();
-                    t.contains("tomorrow's picture") || t.contains("follow apod")
-                }))
-    });
-    (text, html)
+    let children: Vec<_> = desc.children().collect();
+    let start = children
+        .iter()
+        .position(|n| bold_text(*n).is_some_and(|t| t.starts_with("explanation")))
+        .map(|i| i + 1)
+        .unwrap_or(0);
+    let end = children
+        .iter()
+        .skip(start)
+        .position(|n| bold_text(*n).is_some_and(|t| t.contains("tomorrow")))
+        .map(|i| i + start)
+        .unwrap_or(children.len());
+    serialize(children[start..end].iter().copied(), base)
+}
+
+struct Credits {
+    text: Option<String>,
+    html: Option<String>,
+    copyrighted: bool,
+}
+
+fn parse_credits(doc: &Html, base: &Url) -> Credits {
+    for row in doc.select(&sel("tr")) {
+        let Some(th) = row.select(&sel("th")).next() else {
+            continue;
+        };
+        let label = text_of(th).to_lowercase();
+        if !label.contains("credit") {
+            continue;
+        }
+        let Some(td) = row.select(&sel("td")).next() else {
+            continue;
+        };
+        let (text, html) = serialize(td.children(), base);
+        if text.is_empty() {
+            continue;
+        }
+        return Credits {
+            copyrighted: label.contains("copyright"),
+            text: Some(text),
+            html: Some(html),
+        };
+    }
+    Credits {
+        text: None,
+        html: None,
+        copyrighted: false,
+    }
+}
+
+pub fn parse_post(post: &Post) -> Result<Apod> {
+    let (title_date, title_rest) = split_post_title(&post.title.rendered);
+    let date = match title_date.or_else(|| post.date.get(..10).and_then(|d| d.parse().ok())) {
+        Some(d) => d,
+        None => bail!("post {}: no date in {:?}", post.id, post.date),
+    };
+    let base = Url::parse(&post.link)?;
+    let doc = Html::parse_fragment(&post.content.rendered);
+
+    let title = doc
+        .select(&sel("h1"))
+        .map(text_of)
+        .find(|t| !t.is_empty())
+        .or(title_rest);
+    let Some(title) = title else {
+        bail!("post {} ({date}): no title", post.id);
+    };
+
+    // Very old days without their own picture get a generic placeholder; skip it.
+    let featured = post
+        .featured_image_url
+        .clone()
+        .filter(|u| u.starts_with("http") && !u.contains("news-thumbnail"));
+    let media = parse_media(&doc, &base, featured);
+    let (explanation, explanation_html) = parse_explanation(&doc, &base);
+    let credits = parse_credits(&doc, &base);
+    let copyright = if credits.copyrighted {
+        credits.text.clone()
+    } else {
+        None
+    };
+
+    Ok(Apod {
+        date,
+        title,
+        media_type: media.kind,
+        url: media.url,
+        hdurl: media.hdurl,
+        thumbnail_url: media.thumbnail_url,
+        explanation,
+        explanation_html,
+        credits: credits.text,
+        credits_html: credits.html,
+        copyright,
+        page_url: post.link.clone(),
+        apod_url: classic_url(date),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn load(name: &str) -> Apod {
+        let path = format!("{}/tests/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
+        let post: Post = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        parse_post(&post).unwrap()
+    }
+
+    #[test]
+    fn rollover_image() {
+        let a = load("rollover");
+        assert_eq!(a.date.to_string(), "2026-12-29");
+        assert_eq!(a.title, "The Rings and Moons of Uranus");
+        assert_eq!(a.media_type, MediaType::Image);
+        assert_eq!(
+            a.url.as_deref(),
+            Some("https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/uranus.jpg?w=1280&h=925&fit=clip")
+        );
+        assert_eq!(
+            a.hdurl.as_deref(),
+            Some("https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2026/december/uranus.jpg")
+        );
+        assert_eq!(a.credits.as_deref(), Some("NASA, ESA, CSA, STScI"));
+        assert_eq!(a.copyright, None);
+        assert!(
+            a.explanation.starts_with("“O, swear not by the moon"),
+            "{}",
+            a.explanation
+        );
+        assert!(
+            a.explanation.ends_with("swear your love by the moon?"),
+            "{}",
+            a.explanation
+        );
+        assert!(!a.explanation_html.contains("Tomorrow"));
+        assert!(!a.explanation_html.ends_with("<br>"));
+        assert!(a
+            .explanation_html
+            .contains("<a href=\"https://science.nasa.gov/mission/webb/\">"));
+        assert_eq!(a.apod_url, "https://apod.nasa.gov/apod/ap261229.html");
+    }
+
+    #[test]
+    fn oldest_day() {
+        let a = load("oldest");
+        assert_eq!(a.date.to_string(), "1995-06-16");
+        assert_eq!(a.title, "Neutron Star Earth");
+        assert_eq!(a.media_type, MediaType::Image);
+        assert_eq!(
+            a.hdurl.as_deref(),
+            Some("https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/1995/june/e_lens.gif")
+        );
+        assert_eq!(a.credits, None);
+        assert!(a.explanation.starts_with("If the Earth could somehow"));
+        assert!(a.explanation.contains("light is pulled around by gravity"));
+    }
+
+    #[test]
+    fn linked_image_with_copyright() {
+        let a = load("linked");
+        assert_eq!(a.date.to_string(), "2026-12-28");
+        assert_eq!(
+            a.hdurl.as_deref(),
+            Some("https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2026/december/MoonHalo_Mckean_5612.jpg")
+        );
+        assert_eq!(a.copyright.as_deref(), Some("Matt McKean"));
+        assert_eq!(a.explanation, "A ring around the Moon.");
+    }
+
+    #[test]
+    fn youtube_video() {
+        let a = load("youtube");
+        assert_eq!(a.date.to_string(), "2026-12-22");
+        assert_eq!(a.media_type, MediaType::Video);
+        assert_eq!(
+            a.url.as_deref(),
+            Some("https://www.youtube.com/embed/_3pqiS2mtrI?feature=oembed")
+        );
+        assert_eq!(
+            a.thumbnail_url.as_deref(),
+            Some("https://img.youtube.com/vi/_3pqiS2mtrI/hqdefault.jpg")
+        );
+        assert_eq!(a.copyright.as_deref(), Some("ESA, Gaia & DPAC"));
+        assert!(a
+            .explanation_html
+            .contains("href=\"https://science.nasa.gov/apod/x/\""));
+    }
+
+    #[test]
+    fn mp4_video() {
+        let a = load("mp4");
+        assert_eq!(a.media_type, MediaType::Video);
+        assert_eq!(
+            a.url.as_deref(),
+            Some("https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2026/december/aurora_variable_planetary_transits_offset_4K.mp4")
+        );
+        assert!(a
+            .thumbnail_url
+            .unwrap()
+            .contains("aurora_variable_planetary_transits_offset_4K.jpg"));
+        assert_eq!(a.credits.as_deref(), Some("ESA/Gaia/DPAC"));
+    }
+
+    #[test]
+    fn title_split() {
+        let (d, t) =
+            split_post_title("APOD: 2026 August 31 \u{2013} Launch of the Roman Space Telescope");
+        assert_eq!(d.unwrap().to_string(), "2026-08-31");
+        assert_eq!(t.as_deref(), Some("Launch of the Roman Space Telescope"));
+    }
 }

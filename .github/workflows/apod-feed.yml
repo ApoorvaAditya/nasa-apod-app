@@ -1,7 +1,12 @@
 name: APOD feed
 
-# Downloads new Astronomy Picture of the Day pages, rebuilds the JSON feed on the
-# apod-data branch, and publishes it to GitHub Pages under /v1/.
+# Fetches new and changed Astronomy Picture of the Day posts from science.nasa.gov's
+# public WordPress API, rebuilds the JSON feed on the apod-data branch, and
+# publishes it to GitHub Pages under /v1/.
+#
+# A normal run makes one or two requests. A full sync of the whole archive
+# (about 116 requests, 1.5 s apart) runs on the 1st of each month, when the
+# scraper's code changes, or when started by hand with "full" ticked.
 
 on:
   schedule:
@@ -11,9 +16,10 @@ on:
     - cron: "25 14 * * *"
   workflow_dispatch:
     inputs:
-      time_budget_mins:
-        description: "Stop starting new downloads after this many minutes"
-        default: "300"
+      full:
+        description: "Re-download the whole archive"
+        type: boolean
+        default: false
   push:
     branches: [master, apod-feed]
     paths:
@@ -31,7 +37,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -53,20 +59,23 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git ls-remote --exit-code --heads origin apod-data >/dev/null; then
-            git fetch --depth 1 origin apod-data
+            git fetch --depth 1 origin +refs/heads/apod-data:refs/remotes/origin/apod-data
             git worktree add -B apod-data site origin/apod-data
           else
             git worktree add --orphan -b apod-data site
           fi
 
-      - name: Download new pages and build the feed
+      - name: Fetch new posts and build the feed
+        env:
+          FULL: ${{ github.event_name == 'push' || inputs.full == true }}
         run: |
-          feed/target/release/apod-feed update --data site \
-            --time-budget-mins "${{ inputs.time_budget_mins || '300' }}"
+          if [ "$FULL" = "true" ] || [ "$(date -u +%d)" = "01" ]; then
+            feed/target/release/apod-feed update --data site --full
+          else
+            feed/target/release/apod-feed update --data site
+          fi
 
-      # Runs even if building the feed failed, so downloaded pages are never lost.
       - name: Commit the feed
-        if: always() && steps.data.outcome == 'success'
         working-directory: site
         run: |
           git add -A
@@ -93,7 +102,7 @@ jobs:
 
       - name: Fetch the feed
         run: |
-          git fetch --depth 1 origin apod-data
+          git fetch --depth 1 origin +refs/heads/apod-data:refs/remotes/origin/apod-data
           git worktree add site origin/apod-data
 
       - name: Assemble the site

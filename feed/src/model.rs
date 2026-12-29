@@ -38,7 +38,10 @@ pub struct Apod {
     /// Who holds the copyright, when the page says the picture is copyrighted.
     /// `None` usually means public domain (often NASA), but check the page to be sure.
     pub copyright: Option<String>,
+    /// This day's page on science.nasa.gov.
     pub page_url: String,
+    /// The classic apod.nasa.gov address for this day (redirects to `page_url`).
+    pub apod_url: String,
 }
 
 /// A small row used in the per-year lists, enough for a grid of pictures.
