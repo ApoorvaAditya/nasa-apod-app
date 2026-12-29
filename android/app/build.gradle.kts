@@ -16,7 +16,8 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.apoorvaditya.nasa_apod_app"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications and androidx.core need Android 17 (API 37) APIs to compile.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
