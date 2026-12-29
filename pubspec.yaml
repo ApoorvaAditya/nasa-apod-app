@@ -30,7 +30,6 @@ dependencies:
   in_app_review: ^2.0.12
   intl: ^0.20.3
   liquid_pull_to_refresh: ^3.0.1
-  material_design_icons_flutter: ^7.0.7296
   path: ^1.9.1
   path_provider: ^2.1.7
   photo_view: ^0.15.0

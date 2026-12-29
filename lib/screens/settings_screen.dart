@@ -1,6 +1,5 @@
 import 'package:in_app_review/in_app_review.dart';
 import 'package:flutter/material.dart';
-import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:nasa_apod_app/constants.dart';
 import 'package:nasa_apod_app/services/settings_provider.dart';
 import 'package:nasa_apod_app/strings.dart';
@@ -109,9 +108,9 @@ class SettingsScreen extends StatelessWidget {
                 WallpaperCropMethod.alwaysFit: 'Always fit whole image',
               },
               icons: [
-                MdiIcons.arrowExpandAll,
-                MdiIcons.arrowExpandVertical,
-                MdiIcons.arrowExpandHorizontal,
+                Icons.open_in_full,
+                Icons.height,
+                Icons.swap_horiz,
                 Icons.fullscreen,
               ],
               onTap: (index) {
@@ -130,7 +129,7 @@ class SettingsScreen extends StatelessWidget {
                 DefaultWallpaperScreen.bothScreens: 'Both Screens',
               },
               icons: [
-                MdiIcons.commentQuestion,
+                Icons.help_outline,
                 Icons.home,
                 Icons.screen_lock_portrait,
                 Icons.filter,
