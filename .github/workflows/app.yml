@@ -5,7 +5,7 @@ name: App
 
 on:
   push:
-    branches: [master, apod-feed]
+    branches: [master]
     paths:
       - "lib/**"
       - "test/**"

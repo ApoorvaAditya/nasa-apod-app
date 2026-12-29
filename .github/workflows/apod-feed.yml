@@ -23,7 +23,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [master, apod-feed]
+    branches: [master]
     paths:
       - "feed/**"
       - ".github/workflows/apod-feed.yml"
