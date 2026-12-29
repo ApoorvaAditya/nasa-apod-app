@@ -1,0 +1,22 @@
+name: probe (temporary)
+on:
+  push:
+    branches: [apod-feed]
+    paths: [".github/workflows/probe.yml"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA="apod-feed probe (+https://github.com/ApoorvaAditya/nasa-apod-app)"
+          for d in 240601 250101 250601 250901 251001 251101 251201 260101 260301 260601 260901; do
+            curl -sSL -A "$UA" -o p.html -w "ap$d %{http_code} %{url_effective} %{size_download}\n" "https://apod.nasa.gov/apod/ap$d.html"
+            grep -o -i '<title>[^<]*' p.html | head -1 | tr -s ' \n' ' '; echo; sleep 2
+          done
+          for u in https://apod.nasa.gov/apod/archivepix.html https://science.nasa.gov/apod/archive/ ; do
+            curl -sSL -A "$UA" -o p.html -w "$u %{http_code} %{url_effective} %{size_download}\n" "$u"
+            grep -o -i '<title>[^<]*' p.html | head -1; echo; head -c 600 p.html | tr -s '\n' ' '; echo; grep -o 'href="[^"]*ap[0-9]\{6\}\.html"' p.html | head -3; grep -c 'ap[0-9]\{6\}\.html' p.html; sleep 2
+          done
+          echo "=== wp types"; curl -sS -A "$UA" "https://science.nasa.gov/wp-json/wp/v2/types/image-article" | head -c 1500; echo; sleep 2
+          echo "=== wp posts"; curl -sS -A "$UA" -D h.txt "https://science.nasa.gov/wp-json/wp/v2/image-article?categories=22766&per_page=2" -o w.json; cat h.txt | grep -i 'x-wp-total\|status\|HTTP'; head -c 6000 w.json; echo; sleep 2
+          echo "=== rss"; curl -sS -A "$UA" "https://science.nasa.gov/feed/apod-basic/" | head -c 4000; echo
