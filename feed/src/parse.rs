@@ -279,6 +279,41 @@ fn trim_br(html: &str) -> String {
     }
 }
 
+/// Old APOD pages put a line break between a link and the punctuation after it, which
+/// shows up as "for yourself ." Drop a space before closing punctuation and after an
+/// opening bracket, outside of tags.
+fn tidy_punctuation(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let mut out = String::with_capacity(s.len());
+    let mut in_tag = false;
+    for (i, &c) in chars.iter().enumerate() {
+        match c {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ => {}
+        }
+        if c == ' ' && !in_tag {
+            // Look past any closing tags for the next visible character.
+            let mut j = i + 1;
+            while j < chars.len() && chars[j] == '<' && chars.get(j + 1) == Some(&'/') {
+                while j < chars.len() && chars[j] != '>' {
+                    j += 1;
+                }
+                j += 1;
+            }
+            let next = chars.get(j).copied();
+            let prev = out.chars().last();
+            let next_is_closing = matches!(next, Some(',' | '.' | ';' | ':' | '!' | '?' | ')'))
+                && !matches!(chars.get(j + 1), Some('.'));
+            if next_is_closing || matches!(prev, Some('(')) {
+                continue;
+            }
+        }
+        out.push(c);
+    }
+    out
+}
+
 fn serialize<'a>(nodes: impl Iterator<Item = NodeRef<'a, Node>>, base: &Url) -> (String, String) {
     let mut html = String::new();
     let mut text = String::new();
@@ -286,7 +321,10 @@ fn serialize<'a>(nodes: impl Iterator<Item = NodeRef<'a, Node>>, base: &Url) -> 
         write_html(n, base, &mut html);
         write_text(n, &mut text);
     }
-    (clean(&text), trim_br(&clean(&html)))
+    (
+        tidy_punctuation(&clean(&text)),
+        tidy_punctuation(&trim_br(&clean(&html))),
+    )
 }
 
 fn bold_text(n: NodeRef<Node>) -> Option<String> {
@@ -500,6 +538,19 @@ mod tests {
             .unwrap()
             .contains("aurora_variable_planetary_transits_offset_4K.jpg"));
         assert_eq!(a.credits.as_deref(), Some("ESA/Gaia/DPAC"));
+    }
+
+    #[test]
+    fn punctuation_after_links() {
+        assert_eq!(
+            tidy_punctuation("see it for yourself . Next chance ( maybe ) is …"),
+            "see it for yourself. Next chance (maybe) is …"
+        );
+        assert_eq!(
+            tidy_punctuation(r#"a <a href="x">neutron star </a>, it"#),
+            r#"a <a href="x">neutron star</a>, it"#
+        );
+        assert_eq!(tidy_punctuation("wait ... really"), "wait ... really");
     }
 
     #[test]

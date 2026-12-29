@@ -6,8 +6,8 @@ name: APOD feed
 #
 # A normal run makes two or three requests. A full sync of the whole archive
 # (about 116 requests, 1.5 s apart) runs on the 1st of each month, when the
-# feed is empty, or when started by hand with "full" ticked (do that after
-# changing the parser, so every day is parsed again). Each run
+# feed is empty, when the scraper's code changes, or when started by hand with
+# "full" ticked. Each run
 # stops starting requests after 40 minutes, and the next run carries on.
 
 on:
@@ -69,7 +69,7 @@ jobs:
 
       - name: Fetch new posts and build the feed
         env:
-          FULL: ${{ inputs.full == true }}
+          FULL: ${{ github.event_name == 'push' || inputs.full == true }}
         run: |
           if [ "$FULL" = "true" ] || [ "$(date -u +%d)" = "01" ]; then
             feed/target/release/apod-feed update --data site --budget-mins 40 --full
@@ -78,16 +78,20 @@ jobs:
           fi
 
       # Runs even if the update failed, so the days it did fetch are kept.
+      # The branch holds one commit with the current feed: the data is rebuilt
+      # from the API anyway, and keeping no history keeps the branch small.
       - name: Commit the feed
         if: always() && steps.data.outcome == 'success'
         working-directory: site
         run: |
+          rm -rf raw state  # left over from the first version of the scraper
+          git checkout -q --orphan feed-commit
           git add -A
-          if git diff --cached --quiet; then
+          git commit -q -m "APOD feed $(date -u +%Y-%m-%dT%H:%MZ)"
+          if [ "$(git rev-parse HEAD^{tree})" = "$(git rev-parse -q --verify origin/apod-data^{tree} || true)" ]; then
             echo "No changes"
           else
-            git commit -q -m "Feed update $(date -u +%Y-%m-%dT%H:%MZ)"
-            git push origin apod-data
+            git push -f origin HEAD:apod-data
           fi
 
   deploy:
