@@ -49,7 +49,7 @@ class _MyAppState extends State<MyApp> {
             primarySwatch: Colors.indigo,
             primaryColor: Colors.black,
             primaryTextTheme: const TextTheme(
-              bodyText1: TextStyle(
+              bodyLarge: TextStyle(
                 color: Colors.white,
               ),
             ),

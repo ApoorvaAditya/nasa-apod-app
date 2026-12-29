@@ -8,7 +8,7 @@ import 'package:nasa_apod_app/constants.dart';
 import 'package:nasa_apod_app/services/settings_provider.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
-import 'package:wallpaper_manager/wallpaper_manager.dart';
+import 'package:async_wallpaper/async_wallpaper.dart';
 
 class WallpaperButton extends StatelessWidget {
   final String? url;
@@ -22,17 +22,21 @@ class WallpaperButton extends StatelessWidget {
     this.context,
   });
 
+  // Same numbers the app used with its old wallpaper plugin, so saved settings still match.
+  static const int homeScreen = 1;
+  static const int lockScreen = 2;
+  static const int bothScreens = 3;
+
   Future<void> setWallpaper(int location) async {
-    ScaffoldMessenger.of(context!).showSnackBar(
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context!);
+    messenger.showSnackBar(
       SnackBar(
         content: const Text('Downloading Image'),
         duration: const Duration(days: 365),
         backgroundColor: Colors.black,
         action: SnackBarAction(
           label: 'Hide',
-          onPressed: () {
-            ScaffoldMessenger.of(context!).hideCurrentSnackBar();
-          },
+          onPressed: messenger.hideCurrentSnackBar,
         ),
       ),
     );
@@ -44,13 +48,24 @@ class WallpaperButton extends StatelessWidget {
 
     String result;
     try {
-      result = await WallpaperManager.setWallpaperFromFile(croppedWallpaperImage.path, location);
+      final WallpaperResult r = await AsyncWallpaper.setWallpaper(
+        WallpaperRequest(
+          target: location == homeScreen
+              ? WallpaperTarget.home
+              : location == lockScreen
+                  ? WallpaperTarget.lock
+                  : WallpaperTarget.both,
+          sourceType: WallpaperSourceType.file,
+          source: croppedWallpaperImage.path,
+        ),
+      );
+      result = r.isSuccess ? 'Wallpaper set' : 'Failed to set wallpaper';
     } on PlatformException {
-      result = 'Failed to get wallpaper';
+      result = 'Failed to set wallpaper';
     }
 
-    ScaffoldMessenger.of(context!).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context!).showSnackBar(
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         content: Text(result),
         backgroundColor: Colors.black,
@@ -82,13 +97,7 @@ class WallpaperButton extends StatelessWidget {
         return File(imagePath)
           ..writeAsBytesSync(
             img.encodePng(
-              img.copyCrop(
-                rawWallpaper,
-                x,
-                y,
-                newWidth,
-                newHeight,
-              ),
+              img.copyCrop(rawWallpaper, x: x, y: y, width: newWidth, height: newHeight),
             ),
           );
       } else if (wallpaperCropMethod == WallpaperCropMethod.alwaysFit ||
@@ -100,14 +109,8 @@ class WallpaperButton extends StatelessWidget {
         return File(imagePath)
           ..writeAsBytesSync(
             img.encodePng(
-              img.drawImage(
-                img.fill(
-                  img.Image(
-                    newWidth,
-                    newHeight,
-                  ),
-                  img.Color.fromRgb(0, 0, 0),
-                ),
+              img.compositeImage(
+                img.fill(img.Image(width: newWidth, height: newHeight), color: img.ColorRgb8(0, 0, 0)),
                 rawWallpaper,
                 dstX: x,
                 dstY: y,
@@ -125,13 +128,7 @@ class WallpaperButton extends StatelessWidget {
         return File(imagePath)
           ..writeAsBytesSync(
             img.encodePng(
-              img.copyCrop(
-                rawWallpaper,
-                x,
-                y,
-                newWidth,
-                newHeight,
-              ),
+              img.copyCrop(rawWallpaper, x: x, y: y, width: newWidth, height: newHeight),
             ),
           );
       } else if (wallpaperCropMethod == WallpaperCropMethod.alwaysFit ||
@@ -143,11 +140,8 @@ class WallpaperButton extends StatelessWidget {
         return File(imagePath)
           ..writeAsBytesSync(
             img.encodePng(
-              img.drawImage(
-                img.fill(
-                  img.Image(newWidth, newHeight),
-                  img.Color.fromRgb(0, 0, 0),
-                ),
+              img.compositeImage(
+                img.fill(img.Image(width: newWidth, height: newHeight), color: img.ColorRgb8(0, 0, 0)),
                 rawWallpaper,
                 dstX: x,
                 dstY: y,
@@ -195,7 +189,7 @@ class WallpaperButton extends StatelessWidget {
                   ),
                   onTap: () {
                     Navigator.of(context).pop();
-                    setWallpaper(WallpaperManager.HOME_SCREEN);
+                    setWallpaper(homeScreen);
                   },
                 ),
                 ListTile(
@@ -209,7 +203,7 @@ class WallpaperButton extends StatelessWidget {
                   ),
                   onTap: () {
                     Navigator.of(context).pop();
-                    setWallpaper(WallpaperManager.LOCK_SCREEN);
+                    setWallpaper(lockScreen);
                   },
                 ),
                 ListTile(
@@ -223,7 +217,7 @@ class WallpaperButton extends StatelessWidget {
                   ),
                   onTap: () {
                     Navigator.of(context).pop();
-                    setWallpaper(WallpaperManager.BOTH_SCREENS);
+                    setWallpaper(bothScreens);
                   },
                 ),
               ],

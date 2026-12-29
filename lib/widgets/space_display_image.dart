@@ -1,10 +1,10 @@
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
-import 'package:nasa_apod_app/utils.dart';
 import 'package:nasa_apod_app/widgets/centered_circular_progress_indicator.dart';
 
 class SpaceDisplayImage extends StatelessWidget {
-  final String url;
+  /// The image to show, or `null` to show the placeholder.
+  final String? url;
   final String type;
 
   const SpaceDisplayImage({
@@ -15,8 +15,17 @@ class SpaceDisplayImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (url == null) {
+      return Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          Image.asset('assets/images/placeholder.png', fit: BoxFit.contain),
+          Icon(type == 'video' ? Icons.play_circle_filled : Icons.open_in_new, color: Colors.white, size: 50),
+        ],
+      );
+    }
     return ExtendedImage.network(
-      type == 'image' ? url : Utils.getYtThumbnailLink(url),
+      url!,
       fit: BoxFit.contain,
       loadStateChanged: (ExtendedImageState state) {
         switch (state.extendedImageLoadState) {

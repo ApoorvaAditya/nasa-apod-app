@@ -1,4 +1,4 @@
-import 'package:app_review/app_review.dart';
+import 'package:in_app_review/in_app_review.dart';
 import 'package:flutter/material.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:nasa_apod_app/constants.dart';
@@ -108,7 +108,7 @@ class SettingsScreen extends StatelessWidget {
                 WallpaperCropMethod.alwaysFitWidth: 'Always fit image horizontally',
                 WallpaperCropMethod.alwaysFit: 'Always fit whole image',
               },
-              icons: const [
+              icons: [
                 MdiIcons.arrowExpandAll,
                 MdiIcons.arrowExpandVertical,
                 MdiIcons.arrowExpandHorizontal,
@@ -129,7 +129,7 @@ class SettingsScreen extends StatelessWidget {
                 DefaultWallpaperScreen.lockScreen: 'Lock Screen',
                 DefaultWallpaperScreen.bothScreens: 'Both Screens',
               },
-              icons: const [
+              icons: [
                 MdiIcons.commentQuestion,
                 Icons.home,
                 Icons.screen_lock_portrait,
@@ -170,7 +170,7 @@ class SettingsScreen extends StatelessWidget {
             ButtonListTile(
               title: 'Write a Review!',
               onTap: () {
-                AppReview.storeListing;
+                InAppReview.instance.openStoreListing();
               },
             ),
             const SizedBox(height: 8),
@@ -643,7 +643,7 @@ OutlineInputBorder buildWhiteOutlineBorder() {
 OutlineInputBorder buildErrorOutlineInputBorder(BuildContext context) {
   return OutlineInputBorder(
     borderSide: BorderSide(
-      color: Theme.of(context).errorColor,
+      color: Theme.of(context).colorScheme.error,
     ),
   );
 }

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:connectivity/connectivity.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_pull_to_refresh/liquid_pull_to_refresh.dart';
 import 'package:nasa_apod_app/constants.dart';
@@ -31,8 +31,8 @@ class _AllPicturesScreeenState extends State<AllPicturesScreeen> {
   @override
   void initState() {
     super.initState();
-    subscription = Connectivity().onConnectivityChanged.listen((ConnectivityResult result) {
-      if (result != ConnectivityResult.none) {
+    subscription = Connectivity().onConnectivityChanged.listen((List<ConnectivityResult> results) {
+      if (!results.contains(ConnectivityResult.none)) {
         setState(() {
           connected = true;
         });
@@ -145,7 +145,7 @@ class _AllPicturesScreeenState extends State<AllPicturesScreeen> {
   }
 }
 
-class LostConnectionBar extends StatelessWidget with PreferredSizeWidget {
+class LostConnectionBar extends StatelessWidget implements PreferredSizeWidget {
   final double height = 20;
   @override
   Widget build(BuildContext context) {

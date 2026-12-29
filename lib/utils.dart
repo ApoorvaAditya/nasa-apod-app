@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:html/parser.dart' as html;
-import 'package:http/http.dart' show Response, get;
+import 'package:nasa_apod_app/services/get_apod.dart' show getLatestDate;
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -19,24 +18,18 @@ class Utils {
     return thumbnailUrl;
   }
 
-  static String getYtThumbnailLink(String url) {
-    final String id = url.split('=')[1];
-    return 'https://img.youtube.com/vi/$id/hqdefault.jpg';
-  }
-
   static Future<void> launchURL(String url) async {
-    if (await canLaunchUrlString(url)) {
-      await launchUrlString(url);
-    } else {
-      throw 'Could not launch $url';
+    if (!await launchUrlString(url, mode: LaunchMode.externalApplication)) {
+      throw Exception('Could not launch $url');
     }
   }
 
   static Future<DateTime?> get getLatesetPostDate async {
-    final Response repsonse = await get(Uri.parse('https://apod.nasa.gov/apod/astropix.html'));
-    if (repsonse.statusCode >= 400) return null;
-    final parsed = html.parse(repsonse.body);
-    return DateTime.parse(convertDateToParsable(parsed.getElementsByTagName('p')[1].innerHtml.split('\n')[2]));
+    try {
+      return await getLatestDate();
+    } catch (_) {
+      return null;
+    }
   }
 
   static double getHeightOfPage(BuildContext context) {
