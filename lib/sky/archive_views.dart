@@ -1,7 +1,8 @@
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
+import 'package:nasa_apod_app/models/day_row.dart';
 import 'package:nasa_apod_app/services/archive.dart';
-import 'package:nasa_apod_app/sky/focus.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
 
@@ -241,7 +242,7 @@ class _SearchViewState extends State<SearchView> {
                                 row: r, color: widget.archive.colorOf(r.date), onTap: () => widget.onOpen(r.date)),
                           ),
                           title: Text(r.title, style: t.titleMedium, maxLines: 2),
-                          subtitle: Text('${dateMark(r.date)} ${r.date.year}', style: t.labelMedium),
+                          subtitle: Text(dateLong(r.date), style: t.labelMedium),
                         );
                       },
                     ),

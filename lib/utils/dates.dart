@@ -1,31 +1,17 @@
-import 'package:flutter/material.dart';
-import 'package:nasa_apod_app/theme/tokens.dart';
-
-/// The night on screen and the accent its picture gives the app.
-class DayFocus with ChangeNotifier {
-  DateTime? _date;
-  Color _accent = Sky.hAlpha;
-
-  DateTime? get date => _date;
-  Color get accent => _accent;
-
-  void show(DateTime date) {
-    if (_date == date) return;
-    _date = date;
-    notifyListeners();
-  }
-
-  void setAccent(DateTime forDate, Color accent) {
-    if (forDate != _date || accent == _accent) return;
-    _accent = accent;
-    notifyListeners();
-  }
-}
-
+/// Short month names, as the app sets dates.
 const List<String> monthAbbr = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 /// "DEC 29"
 String dateMark(DateTime d) => '${monthAbbr[d.month - 1]} ${d.day.toString().padLeft(2, '0')}';
+
+/// "DEC 29 2026"
+String dateLong(DateTime d) => '${dateMark(d)} ${d.year}';
+
+/// "DEC 29 '26"
+String dateShortYear(DateTime d) => "${dateMark(d)} '${(d.year % 100).toString().padLeft(2, '0')}";
+
+/// The calendar day of [d], at midnight.
+DateTime dayOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// Reads an APOD day out of a link to it, on science.nasa.gov or the classic site.
 DateTime? apodDateFromUrl(String url) {

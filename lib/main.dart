@@ -7,7 +7,7 @@ import 'package:nasa_apod_app/screens/submit_screen.dart';
 import 'package:nasa_apod_app/services/archive.dart';
 import 'package:nasa_apod_app/services/saved_provider.dart';
 import 'package:nasa_apod_app/services/settings_provider.dart';
-import 'package:nasa_apod_app/sky/focus.dart';
+import 'package:nasa_apod_app/services/day_focus.dart';
 import 'package:nasa_apod_app/strings.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
 import 'package:provider/provider.dart';

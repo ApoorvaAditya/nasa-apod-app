@@ -1,10 +1,11 @@
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nasa_apod_app/models/day_row.dart';
 import 'package:nasa_apod_app/services/archive.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/sky/archive_views.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
-import 'package:nasa_apod_app/sky/focus.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
 
 /// The whole archive as one picture: a row per year (newest at the top) and a cell
@@ -201,7 +202,7 @@ class _SpectrumViewState extends State<SpectrumView> {
                 Align(
                   alignment: const Alignment(0, .72),
                   child: Text(
-                    a.missing.contains(d) ? 'NO APOD' : "${dateMark(d)} '${(d.year % 100).toString().padLeft(2, '0')}",
+                    a.missing.contains(d) ? 'NO APOD' : dateShortYear(d),
                     style: display(18),
                   ),
                 ),

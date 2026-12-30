@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:nasa_apod_app/models/space_media.dart';
 import 'package:nasa_apod_app/services/archive.dart';
-import 'package:nasa_apod_app/sky/focus.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
+import 'package:nasa_apod_app/services/day_focus.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
 import 'package:provider/provider.dart';
@@ -191,7 +192,7 @@ class _Typographic extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${dateMark(date)} ${date.year}', style: display(44)),
+              Text(dateLong(date), style: display(44)),
               const SizedBox(height: Space.s),
               Text(title, style: display(26, weight: FontWeight.w700, height: 1)),
               const SizedBox(height: Space.s),
