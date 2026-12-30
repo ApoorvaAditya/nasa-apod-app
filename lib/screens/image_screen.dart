@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:nasa_apod_app/models/space_media.dart';
 import 'package:nasa_apod_app/services/archive.dart';
-import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
 import 'package:nasa_apod_app/utils.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/widgets/details_screen_widgets/download_button.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
@@ -105,13 +105,7 @@ class _ImageScreenState extends State<ImageScreen> {
                         if (current?.type == 'image')
                           Glass(child: DownloadButton(url: current!.hdImageUrl ?? current.url)),
                         const SizedBox(width: Space.s),
-                        Glass(
-                          child: IconButton(
-                            tooltip: 'Close',
-                            icon: const Icon(Icons.close),
-                            onPressed: () => Navigator.of(context).pop(),
-                          ),
-                        ),
+                        const GlassCloseButton(),
                       ],
                     ),
                   ),

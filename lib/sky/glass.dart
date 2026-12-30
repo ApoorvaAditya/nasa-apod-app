@@ -33,6 +33,22 @@ class Glass extends StatelessWidget {
   }
 }
 
+/// A glass close button that pops the current route.
+class GlassCloseButton extends StatelessWidget {
+  const GlassCloseButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Glass(
+      child: IconButton(
+        tooltip: 'Close',
+        icon: const Icon(Icons.close),
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+    );
+  }
+}
+
 /// A small rounded label, optionally tappable.
 class Chip2 extends StatelessWidget {
   const Chip2({super.key, required this.label, this.icon, this.dot, this.onTap, this.filled});

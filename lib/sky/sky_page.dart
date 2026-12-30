@@ -3,18 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:nasa_apod_app/models/space_media.dart';
 import 'package:nasa_apod_app/screens/image_screen.dart';
+import 'package:nasa_apod_app/screens/night_stack.dart';
 import 'package:nasa_apod_app/services/archive.dart';
-import 'package:nasa_apod_app/utils/dates.dart';
+import 'package:nasa_apod_app/services/day_focus.dart';
 import 'package:nasa_apod_app/services/home_widget_service.dart';
 import 'package:nasa_apod_app/sky/caption_sheet.dart';
 import 'package:nasa_apod_app/sky/day_view.dart';
-import 'package:nasa_apod_app/services/day_focus.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
-import 'package:nasa_apod_app/sky/night_stack.dart';
 import 'package:nasa_apod_app/sky/spectrum.dart';
 import 'package:nasa_apod_app/sky/time_dial.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
 import 'package:nasa_apod_app/utils.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:provider/provider.dart';
 
 /// Tonight and the archive on one page. It opens on tonight's picture; swipe

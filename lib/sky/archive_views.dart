@@ -2,9 +2,9 @@ import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:nasa_apod_app/models/day_row.dart';
 import 'package:nasa_apod_app/services/archive.dart';
-import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 
 /// Every year as a row: its number, how many nights, and its colour strip.
 /// Tapping a year opens a grid of its pictures.
@@ -32,7 +32,7 @@ class _YearsViewState extends State<YearsView> {
         onOpen: widget.onOpen,
       );
     }
-    final List<int> years = [for (int y = a.latest.year; y >= a.first.year; y--) y];
+    final List<int> years = a.yearsNewestFirst.toList();
     return ListView.separated(
       padding: const EdgeInsets.only(bottom: 120),
       itemCount: years.length,
@@ -83,8 +83,8 @@ class _YearStrip extends CustomPainter {
     canvas.drawRect(Offset.zero & size, p);
     final double w = size.width / 366;
     for (int col = 0; col < 366; col++) {
-      final DateTime d = DateTime(year, 1, 1 + col);
-      if (d.year != year || d.isBefore(a.first) || d.isAfter(a.latest) || a.missing.contains(d)) continue;
+      final DateTime? d = a.dayInYear(year, col);
+      if (d == null || a.missing.contains(d)) continue;
       p.color = a.colorOf(d) ?? Sky.panel;
       canvas.drawRect(Rect.fromLTWH(col * w, 0, w + .5, size.height), p);
     }
@@ -183,12 +183,10 @@ class _SearchViewState extends State<SearchView> {
     if (q.length < 2) return const [];
     final Archive a = widget.archive;
     final List<DayRow> out = [];
-    for (int y = a.latest.year; y >= a.first.year; y--) {
-      for (final DayRow r in a.year(y) ?? const <DayRow>[]) {
-        if (r.title.toLowerCase().contains(q)) {
-          out.add(r);
-          if (out.length >= 300) return out;
-        }
+    for (final DayRow r in a.rowsNewestFirst) {
+      if (r.title.toLowerCase().contains(q)) {
+        out.add(r);
+        if (out.length >= 300) return out;
       }
     }
     return out;

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:nasa_apod_app/models/space_media.dart';
+import 'package:nasa_apod_app/services/day_focus.dart';
 import 'package:nasa_apod_app/services/saved_provider.dart';
 import 'package:nasa_apod_app/services/settings_provider.dart';
-import 'package:nasa_apod_app/services/day_focus.dart';
-import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
 import 'package:nasa_apod_app/utils.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/widgets/details_screen_widgets/wallpaper_button.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';

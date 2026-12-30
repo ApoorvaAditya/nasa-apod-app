@@ -13,14 +13,18 @@ String _two(int n) => n.toString().padLeft(2, '0');
 
 String feedDateKey(DateTime date) => '${date.year}-${_two(date.month)}-${_two(date.day)}';
 
-Future<Map<String, dynamic>?> _getJson(String path) async {
+/// The decoded JSON at [path] in the feed, or `null` when the feed has no such
+/// file. Throws on any other HTTP error.
+Future<Object?> _get(String path) async {
   final http.Response response = await _client.get(Uri.parse('$feedBaseUrl/$path'));
   if (response.statusCode == 404) return null;
   if (response.statusCode >= 400) {
     throw http.ClientException('HTTP ${response.statusCode} for $path');
   }
-  return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+  return jsonDecode(utf8.decode(response.bodyBytes));
 }
+
+Future<Map<String, dynamic>?> _getJson(String path) async => await _get(path) as Map<String, dynamic>?;
 
 /// The picture for one day, or `null` if APOD skipped that day.
 Future<SpaceMedia?> getAPOD({required DateTime date}) async {
@@ -30,7 +34,7 @@ Future<SpaceMedia?> getAPOD({required DateTime date}) async {
 
 /// The newest picture's date, from the feed's index.
 Future<DateTime?> getLatestDate() async {
-  final Map<String, dynamic>? index = await _getJson('index.json');
+  final Map<String, dynamic>? index = await getIndex();
   final String? latest = index?['latest_date'] as String?;
   return latest == null ? null : DateTime.parse(latest);
 }
@@ -40,10 +44,6 @@ Future<Map<String, dynamic>?> getIndex() => _getJson('index.json');
 
 /// One year's small rows (date, title, media_type, thumbnail_url), newest first.
 Future<List<Map<String, dynamic>>> getYear(int year) async {
-  final http.Response response = await _client.get(Uri.parse('$feedBaseUrl/years/$year.json'));
-  if (response.statusCode == 404) return const [];
-  if (response.statusCode >= 400) {
-    throw http.ClientException('HTTP ${response.statusCode} for years/$year.json');
-  }
-  return (jsonDecode(utf8.decode(response.bodyBytes)) as List).cast<Map<String, dynamic>>();
+  final Object? rows = await _get('years/$year.json');
+  return rows == null ? const [] : (rows as List).cast<Map<String, dynamic>>();
 }

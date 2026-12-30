@@ -76,8 +76,30 @@ class Archive with ChangeNotifier {
   // Year lists, for the spectrum and its loupe.
   List<DayRow>? year(int y) => _years[y];
 
-  Future<void> loadYears() async {
+  /// The years the archive covers, newest first.
+  Iterable<int> get yearsNewestFirst sync* {
     for (int y = latest.year; y >= first.year; y--) {
+      yield y;
+    }
+  }
+
+  /// Every day of the years loaded so far, newest first.
+  Iterable<DayRow> get rowsNewestFirst sync* {
+    for (final int y in yearsNewestFirst) {
+      yield* _years[y] ?? const <DayRow>[];
+    }
+  }
+
+  /// The [column]th day of [year] (0 is January 1), or null when that is past
+  /// the year's end or outside the archive.
+  DateTime? dayInYear(int year, int column) {
+    final DateTime d = DateTime(year, 1, 1 + column);
+    if (d.year != year || d.isBefore(first) || d.isAfter(latest)) return null;
+    return d;
+  }
+
+  Future<void> loadYears() async {
+    for (final int y in yearsNewestFirst) {
       if (_years.containsKey(y)) continue;
       try {
         _years[y] = (await getYear(y)).map(DayRow.fromJson).toList();
@@ -128,13 +150,11 @@ class Archive with ChangeNotifier {
     if (_filling) return;
     _filling = true;
     try {
-      for (int y = latest.year; y >= first.year && keepGoing(); y--) {
-        for (final DayRow row in _years[y] ?? const <DayRow>[]) {
-          if (!keepGoing()) return;
-          if (hasColor(row.date) || row.thumbnailUrl == null) continue;
-          await _extract(row.date, row.thumbnailUrl);
-          await Future<void>.delayed(const Duration(milliseconds: 150));
-        }
+      for (final DayRow row in rowsNewestFirst) {
+        if (!keepGoing()) return;
+        if (hasColor(row.date) || row.thumbnailUrl == null) continue;
+        await _extract(row.date, row.thumbnailUrl);
+        await Future<void>.delayed(const Duration(milliseconds: 150));
       }
     } finally {
       _filling = false;

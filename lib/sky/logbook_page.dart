@@ -4,9 +4,9 @@ import 'package:nasa_apod_app/models/space_media.dart';
 import 'package:nasa_apod_app/screens/settings_screen.dart';
 import 'package:nasa_apod_app/screens/submit_screen.dart';
 import 'package:nasa_apod_app/services/saved_provider.dart';
-import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:provider/provider.dart';
 
 /// Saved nights, in the order they happened in the sky. Settings and the submit
