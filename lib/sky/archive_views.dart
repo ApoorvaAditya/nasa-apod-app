@@ -34,7 +34,7 @@ class _YearsViewState extends State<YearsView> {
     }
     final List<int> years = a.yearsNewestFirst.toList();
     return ListView.separated(
-      padding: const EdgeInsets.only(bottom: 120),
+      padding: const EdgeInsets.only(bottom: Space.listEnd),
       itemCount: years.length,
       separatorBuilder: (_, __) => const SizedBox(height: Space.s),
       itemBuilder: (_, i) {
@@ -47,19 +47,19 @@ class _YearsViewState extends State<YearsView> {
             padding: const EdgeInsets.symmetric(vertical: Space.xs),
             child: Row(
               children: [
-                SizedBox(width: 76, child: Text('$y', style: display(30, weight: FontWeight.w700, height: 1))),
+                SizedBox(width: Sizes.yearColumn, child: Text('$y', style: displayTitle(Display.title))),
                 Expanded(
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(Radii.strip),
                     child: CustomPaint(
-                      size: const Size(double.infinity, 18),
+                      size: const Size(double.infinity, Sizes.yearStrip),
                       painter: _YearStrip(a, y, a.colorsListenable),
                     ),
                   ),
                 ),
                 const SizedBox(width: Space.m),
                 SizedBox(
-                  width: 36,
+                  width: Sizes.countColumn,
                   child: Text(count == 0 ? '' : '$count',
                       textAlign: TextAlign.end, style: Theme.of(context).textTheme.labelMedium),
                 ),
@@ -111,7 +111,7 @@ class _YearGrid extends StatelessWidget {
           children: [
             Chip2(label: 'All years', icon: Icons.chevron_left, onTap: onBack),
             const SizedBox(width: Space.m),
-            Text('$year', style: display(30, weight: FontWeight.w700, height: 1)),
+            Text('$year', style: displayTitle(Display.title)),
             const Spacer(),
             Text('${rows.length} nights', style: Theme.of(context).textTheme.labelMedium),
           ],
@@ -119,7 +119,7 @@ class _YearGrid extends StatelessWidget {
         const SizedBox(height: Space.m),
         Expanded(
           child: GridView.builder(
-            padding: const EdgeInsets.only(bottom: 120),
+            padding: const EdgeInsets.only(bottom: Space.listEnd),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 4,
               mainAxisSpacing: Space.xs,
@@ -153,9 +153,9 @@ class _Thumb extends StatelessWidget {
             ColoredBox(color: color ?? Sky.panel),
             if (row.thumbnailUrl != null) ExtendedImage.network(row.thumbnailUrl!, fit: BoxFit.cover, cache: true),
             Positioned(
-              left: 4,
-              bottom: 2,
-              child: Text(dateMark(row.date), style: display(12, weight: FontWeight.w700, height: 1)),
+              left: Space.xs,
+              bottom: Space.xxs,
+              child: Text(dateMark(row.date), style: displayTitle(Display.mark)),
             ),
           ],
         ),
@@ -226,7 +226,7 @@ class _SearchViewState extends State<SearchView> {
               : results.isEmpty
                   ? Center(child: Text('No titles match.', style: t.labelMedium))
                   : ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 120),
+                      padding: const EdgeInsets.only(bottom: Space.listEnd),
                       itemCount: results.length,
                       itemBuilder: (_, i) {
                         final DayRow r = results[i];
@@ -234,8 +234,8 @@ class _SearchViewState extends State<SearchView> {
                           contentPadding: EdgeInsets.zero,
                           onTap: () => widget.onOpen(r.date),
                           leading: SizedBox(
-                            width: 52,
-                            height: 52,
+                            width: Sizes.searchThumb,
+                            height: Sizes.searchThumb,
                             child: _Thumb(
                                 row: r, color: widget.archive.colorOf(r.date), onTap: () => widget.onOpen(r.date)),
                           ),

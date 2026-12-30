@@ -81,6 +81,7 @@ class SkyPageState extends State<SkyPage> {
 
   void _armDialHide() {
     _dialHide?.cancel();
+    // not-a-token: how long the dial stays up untouched, not an animation.
     _dialHide = Timer(const Duration(seconds: 4), () {
       if (mounted && _scrub == null) setState(() => _dialUp = false);
     });
@@ -97,7 +98,7 @@ class SkyPageState extends State<SkyPage> {
   void _openSameNight(DateTime d) {
     Navigator.of(context).push(
       PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 650),
+        transitionDuration: Motion.stack,
         pageBuilder: (_, __, ___) => NightStackScreen(month: d.month, day: d.day, onOpen: goTo),
         transitionsBuilder: (_, anim, __, child) => FadeTransition(
           opacity: anim,
@@ -213,7 +214,7 @@ class SkyPageState extends State<SkyPage> {
                       onTap: _raiseDial,
                       onHorizontalDragStart: (_) => _raiseDial(),
                       child: SizedBox(
-                        height: 70,
+                        height: Sizes.dial,
                         child: Center(
                           child: Chip2(label: 'Travel through time', icon: Icons.linear_scale_rounded),
                         ),
@@ -250,11 +251,11 @@ class _ScrubOverlay extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${date.year}', style: display(120)),
-            Text(dateMark(date), style: display(44, color: Sky.oIII)),
+            Text('${date.year}', style: display(Display.year)),
+            Text(dateMark(date), style: display(Display.heading, color: Sky.oIII)),
             if (m != null) ...[
               const SizedBox(height: Space.s),
-              Text(m.title, style: display(24, weight: FontWeight.w700, height: 1)),
+              Text(m.title, style: displayTitle(Display.cardTitle)),
             ],
             if (archive.missing.contains(date)) ...[
               const SizedBox(height: Space.s),
@@ -275,10 +276,10 @@ class _Splash extends StatelessWidget {
     return Center(
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: .2, end: 1),
-        duration: const Duration(milliseconds: 900),
+        duration: Motion.splash,
         builder: (_, v, __) => Container(
-          width: 6,
-          height: 6,
+          width: Sizes.splashDot,
+          height: Sizes.splashDot,
           decoration: BoxDecoration(
             color: Sky.ink,
             shape: BoxShape.circle,

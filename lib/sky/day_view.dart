@@ -84,9 +84,9 @@ class DayView extends StatelessWidget {
                   child: Glass(
                     opacity: .25,
                     child: const SizedBox(
-                      width: 76,
-                      height: 76,
-                      child: Icon(Icons.play_arrow_rounded, size: 40, color: Sky.ink),
+                      width: Sizes.playButton,
+                      height: Sizes.playButton,
+                      child: Icon(Icons.play_arrow_rounded, size: Sizes.play, color: Sky.ink),
                     ),
                   ),
                 ),
@@ -153,10 +153,10 @@ class _Caption extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(dateMark(media.date), style: display(86)),
+          child: Text(dateMark(media.date), style: display(Display.day)),
         ),
         const SizedBox(height: Space.xs),
-        Text(media.title, style: display(30, weight: FontWeight.w700, height: 1), maxLines: 3),
+        Text(media.title, style: displayTitle(Display.title), maxLines: 3),
         const SizedBox(height: Space.xs),
         Text(
           'Swipe up to read · down for this night in every year',
@@ -192,9 +192,9 @@ class _Typographic extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(dateLong(date), style: display(44)),
+              Text(dateLong(date), style: display(Display.heading)),
               const SizedBox(height: Space.s),
-              Text(title, style: display(26, weight: FontWeight.w700, height: 1)),
+              Text(title, style: displayTitle(Display.sheetTitle)),
               const SizedBox(height: Space.s),
               Text(sub, style: Theme.of(context).textTheme.labelMedium),
             ],

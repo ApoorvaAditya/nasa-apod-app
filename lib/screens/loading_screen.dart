@@ -20,6 +20,7 @@ import 'package:nasa_apod_app/widgets/centered_circular_progress_indicator.dart'
 import 'package:path/path.dart' show join;
 import 'package:path_provider/path_provider.dart' show getApplicationDocumentsDirectory;
 import 'package:provider/provider.dart';
+import 'package:nasa_apod_app/theme/tokens.dart';
 
 class LoadingScreen extends StatefulWidget {
   static const routeName = '/loading';
@@ -166,7 +167,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: const <Widget>[
                 CenteredCircularProgressIndicator(),
-                SizedBox(height: 16),
+                SizedBox(height: Space.l),
                 Text(
                   'Loading',
                   style: whiteTextStyle,

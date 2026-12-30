@@ -11,6 +11,7 @@ import 'package:nasa_apod_app/utils.dart';
 import 'package:nasa_apod_app/widgets/background_gradient.dart';
 import 'package:nasa_apod_app/widgets/centered_circular_progress_indicator.dart';
 import 'package:nasa_apod_app/widgets/custom_button.dart';
+import 'package:nasa_apod_app/theme/tokens.dart';
 
 class SubmitScreen extends StatefulWidget {
   static const routeName = '/submit';
@@ -79,7 +80,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
         title: const Text(Strings.submitScreenTitle),
       ),
       body: BackgroundGradient(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Space.l),
         height: Utils.getHeightOfPage(context),
         child: SingleChildScrollView(
           child: Form(
@@ -90,7 +91,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                   height: _selectedImage == null ? MediaQuery.of(context).size.height * 0.3 : null,
                   decoration: BoxDecoration(
                     border: Border.all(
-                      width: 2,
+                      width: Strokes.accent,
                       color: Colors.white,
                     ),
                   ),
@@ -105,17 +106,17 @@ class _SubmitScreenState extends State<SubmitScreen> {
                               ),
                             ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: Space.xl),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: <Widget>[
                     PickImageButton(onPressed: _pickImage),
-                    const SizedBox(width: 20),
+                    const SizedBox(width: Space.xl),
                     const Text(
                       Strings.or,
-                      style: TextStyle(color: Colors.white, fontSize: 20),
+                      style: TextStyle(color: Colors.white, fontSize: TextSize.heading),
                     ),
-                    const SizedBox(width: 20),
+                    const SizedBox(width: Space.xl),
                     //* Image URL
                     Expanded(
                       child: TextFormField(
@@ -139,7 +140,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: Space.xl),
                 //* Image Title
                 TextFormField(
                   validator: (value) {
@@ -161,7 +162,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                   decoration: buildInputDecoration(context, Strings.titleLabel),
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: Space.xl),
                 //* Image Description
                 TextFormField(
                   validator: (value) {
@@ -182,7 +183,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                   maxLines: 3,
                   decoration: buildInputDecoration(context, Strings.descriptionLabel),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: Space.xl),
                 //* Image Time
                 TextFormField(
                   validator: (value) {
@@ -203,7 +204,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                   controller: _timeController,
                   decoration: buildInputDecoration(context, Strings.timeLabel),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: Space.xl),
                 //* Image Location
                 TextFormField(
                   validator: (value) {
@@ -220,7 +221,7 @@ class _SubmitScreenState extends State<SubmitScreen> {
                   controller: _locationController,
                   decoration: buildInputDecoration(context, Strings.locationLabel),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: Space.xl),
                 CustomButton(
                   text: Strings.submit,
                   onPressed: () {
@@ -311,7 +312,7 @@ class FileImageForPreview extends StatelessWidget {
         switch (state.extendedImageLoadState) {
           case LoadState.loading:
             return const SizedBox(
-              height: 300,
+              height: Sizes.preview,
               width: double.infinity,
               child: CenteredCircularProgressIndicator(),
             );
@@ -361,7 +362,7 @@ class NetworkImageForPreview extends StatelessWidget {
         switch (state.extendedImageLoadState) {
           case LoadState.loading:
             return const SizedBox(
-              height: 300,
+              height: Sizes.preview,
               width: double.infinity,
               child: CenteredCircularProgressIndicator(),
             );
@@ -375,7 +376,7 @@ class NetworkImageForPreview extends StatelessWidget {
                 state.reLoadImage();
               },
               child: SizedBox(
-                height: 300,
+                height: Sizes.preview,
                 width: double.infinity,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -384,7 +385,7 @@ class NetworkImageForPreview extends StatelessWidget {
                       Strings.imagePreviewFailed,
                       style: whiteTextStyle,
                     ),
-                    SizedBox(height: 8),
+                    SizedBox(height: Space.s),
                     Icon(Icons.replay),
                   ],
                 ),
