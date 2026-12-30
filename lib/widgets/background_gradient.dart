@@ -19,8 +19,8 @@ class BackgroundGradient extends StatelessWidget {
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            Color.fromRGBO(0, 24, 57, 1),
-            Colors.black,
+            Color(0xFF0C0F18), // Sky.deep
+            Color(0xFF05060A), // Sky.void_
           ],
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,

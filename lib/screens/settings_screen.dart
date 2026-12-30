@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:nasa_apod_app/constants.dart';
 import 'package:nasa_apod_app/services/settings_provider.dart';
 import 'package:nasa_apod_app/strings.dart';
-import 'package:nasa_apod_app/widgets/app_drawer.dart';
 import 'package:nasa_apod_app/widgets/background_gradient.dart';
 import 'package:provider/provider.dart';
 
@@ -15,9 +14,6 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final SettingsProvider settings = Provider.of<SettingsProvider>(context);
     return Scaffold(
-      drawer: const AppDrawer(
-        prevScreen: routeName,
-      ),
       appBar: AppBar(
         title: const Text(Strings.settingsScreenTitle),
       ),
