@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nasa_apod_app/models/day_row.dart';
 import 'package:nasa_apod_app/services/archive.dart';
-import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/sky/archive_views.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 
 /// The whole archive as one picture: a row per year (newest at the top) and a cell
 /// per day, coloured by that day's picture. Drag across it for a loupe, lift to open
@@ -46,9 +46,7 @@ class _SpectrumViewState extends State<SpectrumView> {
     final int row = (p.dy / size.height * _rows).floor();
     final int col = (p.dx / size.width * 366).floor();
     final int year = a.latest.year - row;
-    final DateTime d = DateTime(year, 1, 1 + col);
-    if (d.year != year || d.isBefore(a.first) || d.isAfter(a.latest)) return null;
-    return d;
+    return a.dayInYear(year, col);
   }
 
   void _move(Offset p, Size size) {
@@ -230,8 +228,8 @@ class _SpectrumPainter extends CustomPainter {
     for (int row = 0; row < rows; row++) {
       final int year = a.latest.year - row;
       for (int col = 0; col < 366; col++) {
-        final DateTime d = DateTime(year, 1, 1 + col);
-        if (d.year != year || d.isBefore(a.first) || d.isAfter(a.latest) || a.missing.contains(d)) continue;
+        final DateTime? d = a.dayInYear(year, col);
+        if (d == null || a.missing.contains(d)) continue;
         p.color = a.colorOf(d) ?? Sky.panel;
         canvas.drawRect(Rect.fromLTWH(col * w, row * h, w + .5, h - (h > 6 ? 1 : 0)), p);
       }

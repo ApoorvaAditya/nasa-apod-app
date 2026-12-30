@@ -2,9 +2,9 @@ import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:nasa_apod_app/models/day_row.dart';
 import 'package:nasa_apod_app/services/archive.dart';
-import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:provider/provider.dart';
 
 /// The same calendar night across every year since 1995, as a stack of prints you
@@ -37,13 +37,10 @@ class _NightStackScreenState extends State<NightStackScreen> {
   }
 
   List<DayRow> _nights(Archive a) {
-    final List<DayRow> out = [];
-    for (int y = a.latest.year; y >= a.first.year; y--) {
-      for (final DayRow r in a.year(y) ?? const <DayRow>[]) {
-        if (r.date.month == widget.month && r.date.day == widget.day) out.add(r);
-      }
-    }
-    return out;
+    return [
+      for (final DayRow r in a.rowsNewestFirst)
+        if (r.date.month == widget.month && r.date.day == widget.day) r,
+    ];
   }
 
   @override
@@ -73,13 +70,7 @@ class _NightStackScreenState extends State<NightStackScreen> {
                       ],
                     ),
                   ),
-                  Glass(
-                    child: IconButton(
-                      tooltip: 'Close',
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ),
+                  const GlassCloseButton(),
                 ],
               ),
             ),
