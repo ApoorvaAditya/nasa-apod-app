@@ -15,12 +15,16 @@ class DayView extends StatelessWidget {
     required this.isLatest,
     required this.onOpenPicture,
     required this.onOpenCaption,
+    required this.onSameNight,
   });
 
   final DateTime date;
   final bool isLatest;
   final void Function(SpaceMedia) onOpenPicture;
   final void Function(SpaceMedia) onOpenCaption;
+
+  /// Swipe down: the same night in every year.
+  final VoidCallback onSameNight;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +56,9 @@ class DayView extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: () => onOpenPicture(m),
           onVerticalDragEnd: (d) {
-            if ((d.primaryVelocity ?? 0) < -250) onOpenCaption(m);
+            final double v = d.primaryVelocity ?? 0;
+            if (v < -250) onOpenCaption(m);
+            if (v > 250) onSameNight();
           },
           child: Stack(
             fit: StackFit.expand,
@@ -152,7 +158,7 @@ class _Caption extends StatelessWidget {
         Text(media.title, style: display(30, weight: FontWeight.w700, height: 1), maxLines: 3),
         const SizedBox(height: Space.xs),
         Text(
-          'Swipe up to read · swipe sideways for other nights',
+          'Swipe up to read · down for this night in every year',
           style: Theme.of(context).textTheme.labelMedium,
         ),
       ],

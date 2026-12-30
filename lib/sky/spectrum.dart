@@ -2,6 +2,8 @@ import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nasa_apod_app/services/archive.dart';
+import 'package:nasa_apod_app/sky/archive_views.dart';
+import 'package:nasa_apod_app/sky/glass.dart';
 import 'package:nasa_apod_app/sky/focus.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
 
@@ -19,7 +21,10 @@ class SpectrumView extends StatefulWidget {
   State<SpectrumView> createState() => _SpectrumViewState();
 }
 
+enum _View { spectrum, years, search }
+
 class _SpectrumViewState extends State<SpectrumView> {
+  _View _view = _View.spectrum;
   DateTime? _hover;
   Offset _hoverAt = Offset.zero;
 
@@ -86,52 +91,73 @@ class _SpectrumViewState extends State<SpectrumView> {
               style: Theme.of(context).textTheme.labelMedium,
             ),
             const SizedBox(height: Space.m),
-            Expanded(
-              child: LayoutBuilder(builder: (context, box) {
-                final Size size = Size(box.maxWidth, (box.maxHeight - 110).clamp(120, _rows * 14.0));
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        GestureDetector(
-                          onPanDown: (d) => _move(d.localPosition, size),
-                          onPanUpdate: (d) => _move(d.localPosition, size),
-                          onPanEnd: (_) => _lift(),
-                          onPanCancel: () => setState(() => _hover = null),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: RepaintBoundary(
-                              child: CustomPaint(
-                                size: size,
-                                painter: _SpectrumPainter(a, Listenable.merge([a, a.colorsListenable])),
+            Wrap(
+              spacing: Space.s,
+              children: [
+                for (final (_View v, String label) in const [
+                  (_View.spectrum, 'Spectrum'),
+                  (_View.years, 'Years'),
+                  (_View.search, 'Search'),
+                ])
+                  Chip2(
+                    label: label,
+                    filled: _view == v ? widget.accent.withValues(alpha: .85) : null,
+                    onTap: () => setState(() => _view = v),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Space.m),
+            if (_view == _View.years)
+              Expanded(child: YearsView(archive: a, onOpen: widget.onOpen))
+            else if (_view == _View.search)
+              Expanded(child: SearchView(archive: a, onOpen: widget.onOpen))
+            else
+              Expanded(
+                child: LayoutBuilder(builder: (context, box) {
+                  final Size size = Size(box.maxWidth, (box.maxHeight - 110).clamp(120, _rows * 14.0));
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          GestureDetector(
+                            onPanDown: (d) => _move(d.localPosition, size),
+                            onPanUpdate: (d) => _move(d.localPosition, size),
+                            onPanEnd: (_) => _lift(),
+                            onPanCancel: () => setState(() => _hover = null),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: RepaintBoundary(
+                                child: CustomPaint(
+                                  size: size,
+                                  painter: _SpectrumPainter(a, Listenable.merge([a, a.colorsListenable])),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Jan', style: TextStyle(fontSize: 11, color: Sky.dim)),
-                            Text('Jun', style: TextStyle(fontSize: 11, color: Sky.dim)),
-                            Text('Dec', style: TextStyle(fontSize: 11, color: Sky.dim)),
-                          ],
-                        ),
-                        const SizedBox(height: Space.s),
-                        Text(
-                          'Colours fill in as pictures load. A dark cell is a day without its colour yet, '
-                          'or a day APOD skipped.',
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                      ],
-                    ),
-                    if (_hover != null) _loupe(_hover!, size),
-                  ],
-                );
-              }),
-            ),
+                          const SizedBox(height: 6),
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Jan', style: TextStyle(fontSize: 11, color: Sky.dim)),
+                              Text('Jun', style: TextStyle(fontSize: 11, color: Sky.dim)),
+                              Text('Dec', style: TextStyle(fontSize: 11, color: Sky.dim)),
+                            ],
+                          ),
+                          const SizedBox(height: Space.s),
+                          Text(
+                            'Colours fill in as pictures load. A dark cell is a day without its colour yet, '
+                            'or a day APOD skipped.',
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                        ],
+                      ),
+                      if (_hover != null) _loupe(_hover!, size),
+                    ],
+                  );
+                }),
+              ),
           ],
         ),
       ),

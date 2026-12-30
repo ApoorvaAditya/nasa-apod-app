@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:nasa_apod_app/models/space_media.dart';
 import 'package:nasa_apod_app/screens/image_screen.dart';
 import 'package:nasa_apod_app/services/archive.dart';
+import 'package:nasa_apod_app/services/home_widget_service.dart';
 import 'package:nasa_apod_app/sky/caption_sheet.dart';
 import 'package:nasa_apod_app/sky/day_view.dart';
 import 'package:nasa_apod_app/sky/focus.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
+import 'package:nasa_apod_app/sky/night_stack.dart';
 import 'package:nasa_apod_app/sky/spectrum.dart';
 import 'package:nasa_apod_app/sky/time_dial.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
@@ -61,6 +63,7 @@ class SkyPageState extends State<SkyPage> {
     _dial.currentState?.showDate(d);
     a.day(d).then((m) async {
       if (m == null) return;
+      if (d == a.latest) updateHomeWidget(m);
       final Color c = await a.accentFor(d, m.displayImageUrl);
       focus.setAccent(d, c);
     }).catchError((Object _) {});
@@ -88,6 +91,21 @@ class SkyPageState extends State<SkyPage> {
     } else {
       Utils.launchURL(m.url);
     }
+  }
+
+  void _openSameNight(DateTime d) {
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 650),
+        pageBuilder: (_, __, ___) => NightStackScreen(month: d.month, day: d.day, onOpen: goTo),
+        transitionsBuilder: (_, anim, __, child) => FadeTransition(
+          opacity: anim,
+          child: ScaleTransition(
+              scale: Tween(begin: .9, end: 1.0).animate(CurvedAnimation(parent: anim, curve: Motion.easeOut)),
+              child: child),
+        ),
+      ),
+    );
   }
 
   void _openCaption(SpaceMedia m) {
@@ -127,6 +145,7 @@ class SkyPageState extends State<SkyPage> {
                     isLatest: i == 0,
                     onOpenPicture: _openPicture,
                     onOpenCaption: _openCaption,
+                    onSameNight: () => _openSameNight(a.dateAt(i)),
                   ),
                 ),
         ),
