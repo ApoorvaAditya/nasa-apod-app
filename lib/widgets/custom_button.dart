@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:nasa_apod_app/constants.dart';
+import 'package:nasa_apod_app/theme/tokens.dart';
 
 class CustomButton extends StatelessWidget {
   final void Function()? onPressed;
@@ -18,8 +19,8 @@ class CustomButton extends StatelessWidget {
       return ElevatedButton.icon(
         icon: icon!,
         style: ElevatedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-          elevation: 10,
+          padding: const EdgeInsets.symmetric(vertical: Space.ms, horizontal: Space.ms),
+          elevation: Depth.raised,
           foregroundColor: Colors.white,
           backgroundColor: const Color.fromRGBO(0, 24, 57, 1),
         ),
@@ -31,7 +32,7 @@ class CustomButton extends StatelessWidget {
     }
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
-        elevation: 10,
+        elevation: Depth.raised,
         backgroundColor: const Color.fromRGBO(0, 24, 57, 1),
       ),
       onPressed: onPressed,

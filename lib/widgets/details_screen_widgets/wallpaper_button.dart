@@ -9,6 +9,7 @@ import 'package:nasa_apod_app/services/settings_provider.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:async_wallpaper/async_wallpaper.dart';
+import 'package:nasa_apod_app/theme/tokens.dart';
 
 class WallpaperButton extends StatelessWidget {
   final String? url;
@@ -32,6 +33,7 @@ class WallpaperButton extends StatelessWidget {
     messenger.showSnackBar(
       SnackBar(
         content: const Text('Downloading Image'),
+        // not-a-token: shown until the download replaces it.
         duration: const Duration(days: 365),
         backgroundColor: Colors.black,
         action: SnackBarAction(
@@ -157,7 +159,7 @@ class WallpaperButton extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       builder: (_) => Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Space.l),
         color: darkBlue,
         child: Wrap(
           children: <Widget>[
@@ -170,12 +172,12 @@ class WallpaperButton extends StatelessWidget {
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    fontSize: 20,
+                    fontSize: TextSize.heading,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: Space.ms),
                 const Divider(
-                  height: 1,
+                  height: Strokes.divider,
                   color: Colors.white,
                 ),
                 ListTile(

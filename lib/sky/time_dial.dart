@@ -28,7 +28,7 @@ class TimeDial extends StatefulWidget {
 }
 
 class TimeDialState extends State<TimeDial> {
-  static const double px = 6; // width of one day
+  static const double px = Sizes.day; // width of one day
   late final ScrollController _ctrl;
   int _lastDay = -1;
   bool _dragging = false;
@@ -81,6 +81,7 @@ class TimeDialState extends State<TimeDial> {
       _settle?.cancel();
     } else if (n is ScrollEndNotification && _dragging) {
       _settle?.cancel();
+      // not-a-token: how long the dial waits for the scroll to stop, not an animation.
       _settle = Timer(const Duration(milliseconds: 120), () {
         _dragging = false;
         final int i = (_ctrl.offset / px).round().clamp(0, _days);
@@ -94,7 +95,7 @@ class TimeDialState extends State<TimeDial> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 70,
+      height: Sizes.dial,
       child: LayoutBuilder(
         builder: (context, box) {
           final double side = box.maxWidth / 2 - px / 2;
@@ -121,13 +122,13 @@ class TimeDialState extends State<TimeDial> {
               ),
               IgnorePointer(
                 child: Container(
-                  width: 3,
-                  height: 54,
-                  margin: const EdgeInsets.only(bottom: 4),
+                  width: Sizes.needleWidth,
+                  height: Sizes.needleHeight,
+                  margin: const EdgeInsets.only(bottom: Space.xs),
                   decoration: BoxDecoration(
                     color: widget.accent,
-                    borderRadius: BorderRadius.circular(2),
-                    boxShadow: [BoxShadow(color: widget.accent, blurRadius: 14)],
+                    borderRadius: BorderRadius.circular(Radii.needle),
+                    boxShadow: [BoxShadow(color: widget.accent, blurRadius: Depth.glow)],
                   ),
                 ),
               ),
@@ -150,12 +151,12 @@ class _Tick extends StatelessWidget {
     return Align(
       alignment: Alignment.bottomCenter,
       child: Container(
-        width: 2,
-        height: year ? 34 : (month ? 22 : 14),
-        margin: const EdgeInsets.only(bottom: 4),
+        width: Sizes.tickWidth,
+        height: year ? Sizes.tickYear : (month ? Sizes.tickMonth : Sizes.tickDay),
+        margin: const EdgeInsets.only(bottom: Space.xs),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: year ? 1 : (month ? .6 : .33)),
-          borderRadius: BorderRadius.circular(1),
+          borderRadius: BorderRadius.circular(Radii.hair),
         ),
       ),
     );

@@ -26,8 +26,6 @@ class ImageScreen extends StatefulWidget {
 }
 
 class _ImageScreenState extends State<ImageScreen> {
-  static const double _size = 140;
-  static const double _lift = 110; // the loupe sits above the finger so it isn't hidden
   late final PageController _pages = PageController(initialPage: widget.index);
   late int _index = widget.index;
   bool _chrome = true;
@@ -75,16 +73,16 @@ class _ImageScreenState extends State<ImageScreen> {
           ),
           if (_loupe != null)
             Positioned(
-              left: _loupe!.dx - _size / 2,
-              top: _loupe!.dy - _size / 2 - _lift,
+              left: _loupe!.dx - Sizes.loupe / 2,
+              top: _loupe!.dy - Sizes.loupe / 2 - Sizes.loupeLift,
               child: const IgnorePointer(
                 child: RawMagnifier(
-                  size: Size(_size, _size),
+                  size: Size(Sizes.loupe, Sizes.loupe),
                   magnificationScale: 2.5,
-                  focalPointOffset: Offset(0, _lift),
+                  focalPointOffset: Offset(0, Sizes.loupeLift),
                   decoration: MagnifierDecoration(
-                    shape: CircleBorder(side: BorderSide(color: Colors.white, width: 3)),
-                    shadows: [BoxShadow(color: Color(0xAA000000), blurRadius: 30, offset: Offset(0, 10))],
+                    shape: CircleBorder(side: BorderSide(color: Colors.white, width: Strokes.ring)),
+                    shadows: [Depth.lifted],
                   ),
                 ),
               ),
@@ -122,7 +120,7 @@ class _ImageScreenState extends State<ImageScreen> {
                         children: [
                           Text(
                             dateLong(a.dateAt(_index)),
-                            style: display(28, height: 1),
+                            style: display(Display.viewer, height: Display.solid),
                           ),
                           if (current != null)
                             Text(current.title, style: Theme.of(context).textTheme.titleMedium, maxLines: 2),
@@ -198,7 +196,7 @@ class _Night extends StatelessWidget {
                 Align(
                   alignment: Alignment.topCenter,
                   child: LinearProgressIndicator(
-                    minHeight: 2,
+                    minHeight: Sizes.progress,
                     color: Sky.oIII,
                     backgroundColor: Colors.transparent,
                     value: progress.expectedTotalBytes == null

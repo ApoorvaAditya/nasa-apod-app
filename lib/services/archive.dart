@@ -25,7 +25,8 @@ class Archive with ChangeNotifier {
   final Map<int, List<DayRow>> _years = {};
 
   DateTime first = earliestPossibleDate;
-  DateTime latest = dayOnly(DateTime.now().subtract(const Duration(days: 1)));
+  // not-a-token: yesterday, a date.
+    DateTime latest = dayOnly(DateTime.now().subtract(const Duration(days: 1)));
   Set<DateTime> missing = {};
   bool ready = false;
   Object? error;
@@ -134,7 +135,11 @@ class Archive with ChangeNotifier {
   Future<Color?> _extract(DateTime date, String? imageUrl) async {
     if (imageUrl == null) return null;
     try {
-      final Color c = await dominantColor(ResizeImage(NetworkImage(imageUrl), width: 32));
+      final Color c = await dominantColor(ResizeImage(
+        NetworkImage(imageUrl),
+        // not-a-token: a small copy to average the colours of, never shown.
+        width: 32,
+      ));
       await _colors.put(_key(date), c.toARGB32());
       return c;
     } catch (_) {
@@ -154,7 +159,8 @@ class Archive with ChangeNotifier {
         if (!keepGoing()) return;
         if (hasColor(row.date) || row.thumbnailUrl == null) continue;
         await _extract(row.date, row.thumbnailUrl);
-        await Future<void>.delayed(const Duration(milliseconds: 150));
+        // not-a-token: a pause between requests, not an animation.
+    await Future<void>.delayed(const Duration(milliseconds: 150));
       }
     } finally {
       _filling = false;
@@ -179,7 +185,8 @@ Future<Color> dominantColor(ImageProvider provider) async {
     },
   );
   stream.addListener(listener);
-  final ui.Image image = await done.future.timeout(const Duration(seconds: 20));
+  // not-a-token: how long to wait for a picture, not an animation.
+    final ui.Image image = await done.future.timeout(const Duration(seconds: 20));
   final ByteData? data = await image.toByteData();
   image.dispose();
   if (data == null) throw StateError('no pixels');

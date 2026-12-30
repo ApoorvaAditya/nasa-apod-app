@@ -68,7 +68,7 @@ class LogbookPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text('LOGBOOK', style: display(44))),
+                      Expanded(child: Text('LOGBOOK', style: display(Display.heading))),
                       Chip2(label: 'More', icon: Icons.settings_outlined, onTap: () => _menu(context)),
                     ],
                   ),
@@ -99,7 +99,7 @@ class LogbookPage extends StatelessWidget {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(Space.s + 2, 0, Space.s + 2, 120),
+              padding: const EdgeInsets.fromLTRB(Space.s + 2, 0, Space.s + 2, Space.listEnd),
               sliver: SliverGrid.builder(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 3,
@@ -149,10 +149,14 @@ class _Cell extends StatelessWidget {
               right: 6,
               child: Text(
                 dateShortYear(media.date),
-                style: display(14, weight: FontWeight.w700, height: 1),
+                style: displayTitle(Display.logbook),
               ),
             ),
-            const Positioned(top: 6, right: 6, child: Icon(Icons.bookmark, size: 14, color: Sky.sII)),
+            const Positioned(
+              top: Space.gap,
+              right: Space.gap,
+              child: Icon(Icons.bookmark, size: Sizes.iconXs, color: Sky.sII),
+            ),
           ],
         ),
       ),

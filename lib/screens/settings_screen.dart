@@ -5,6 +5,7 @@ import 'package:nasa_apod_app/services/settings_provider.dart';
 import 'package:nasa_apod_app/strings.dart';
 import 'package:nasa_apod_app/widgets/background_gradient.dart';
 import 'package:provider/provider.dart';
+import 'package:nasa_apod_app/theme/tokens.dart';
 
 class SettingsScreen extends StatelessWidget {
   static const routeName = '/settings';
@@ -25,9 +26,9 @@ class SettingsScreen extends StatelessWidget {
             ),
             const Divider(
               color: Colors.white,
-              height: 1,
-              indent: 16,
-              endIndent: 16,
+              height: Strokes.divider,
+              indent: Space.l,
+              endIndent: Space.l,
             ),
             FontListTile(
               title: 'Font Size',
@@ -42,9 +43,9 @@ class SettingsScreen extends StatelessWidget {
             ),
             const Divider(
               color: Colors.white,
-              height: 1,
-              indent: 16,
-              endIndent: 16,
+              height: Strokes.divider,
+              indent: Space.l,
+              endIndent: Space.l,
             ),
             TextSettingsListTile(
               controller: _albumController,
@@ -80,11 +81,11 @@ class SettingsScreen extends StatelessWidget {
             ),
             const Divider(
               color: Colors.white,
-              height: 1,
-              indent: 16,
-              endIndent: 16,
+              height: Strokes.divider,
+              indent: Space.l,
+              endIndent: Space.l,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Space.s),
             // SwitchSettingsListTile(
             //   value: settings.getAutomaticWallpapers(),
             //   title: 'Set Wallpapers Automatically',
@@ -140,11 +141,11 @@ class SettingsScreen extends StatelessWidget {
             ),
             const Divider(
               color: Colors.white,
-              height: 1,
-              indent: 16,
-              endIndent: 16,
+              height: Strokes.divider,
+              indent: Space.l,
+              endIndent: Space.l,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Space.s),
             SwitchSettingsListTile(
               title: 'Daily Notifications',
               subtitle: 'Send notification whenever new image is available?',
@@ -158,9 +159,9 @@ class SettingsScreen extends StatelessWidget {
             ),
             const Divider(
               color: Colors.white,
-              height: 1,
-              indent: 16,
-              endIndent: 16,
+              height: Strokes.divider,
+              indent: Space.l,
+              endIndent: Space.l,
             ),
             ButtonListTile(
               title: 'Write a Review!',
@@ -168,7 +169,7 @@ class SettingsScreen extends StatelessWidget {
                 InAppReview.instance.openStoreListing();
               },
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Space.s),
           ],
         ),
       ),
@@ -234,7 +235,7 @@ class FontListTile extends StatelessWidget {
         showModalBottomSheet(
           context: context,
           builder: (_) => Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(Space.l),
             decoration: const BoxDecoration(
               color: darkBlue,
               border: Border(
@@ -249,7 +250,7 @@ class FontListTile extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: TextSize.heading,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
@@ -279,7 +280,7 @@ class SettingsGroupListTile extends StatelessWidget {
         style: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.bold,
-          fontSize: 22,
+          fontSize: TextSize.title,
         ),
       ),
     );
@@ -348,7 +349,7 @@ class ListSettingsListTile extends StatelessWidget {
         showModalBottomSheet(
           context: context,
           builder: (_) => Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(Space.l),
             decoration: const BoxDecoration(
               color: darkBlue,
               border: Border(
@@ -364,21 +365,21 @@ class ListSettingsListTile extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: TextSize.heading,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: Space.s),
                 Text(
                   subtitle,
                   textAlign: TextAlign.left,
                   style: const TextStyle(
                     color: Colors.grey,
-                    fontSize: 16,
+                    fontSize: TextSize.body,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: Space.xl),
                 ...buildOptionList(),
               ],
             ),
@@ -447,14 +448,14 @@ class SwitchSettingsListTile extends StatelessWidget {
       title: Text(
         title,
         style: TextStyle(
-          color: enabled ? Colors.white : Colors.grey[800],
+          color: enabled ? Colors.white : Sky.disabled,
           fontWeight: FontWeight.bold,
         ),
       ),
       subtitle: Text(
         subtitle,
         style: TextStyle(
-          color: enabled ? Colors.grey : Colors.grey[800],
+          color: enabled ? Colors.grey : Sky.disabled,
         ),
       ),
       trailing: Switch(
@@ -506,7 +507,7 @@ class TextSettingsListTile extends StatelessWidget {
           context: context,
           isScrollControlled: true,
           builder: (context) => Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(Space.l),
             decoration: const BoxDecoration(
               color: darkBlue,
               border: Border(
@@ -522,21 +523,21 @@ class TextSettingsListTile extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: TextSize.heading,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: Space.s),
                 Text(
                   subtitle,
                   textAlign: TextAlign.left,
                   style: const TextStyle(
                     color: Colors.grey,
-                    fontSize: 16,
+                    fontSize: TextSize.body,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: Space.xl),
                 BottomSheetTextField(
                   controller: controller,
                   label: title,
@@ -546,7 +547,7 @@ class TextSettingsListTile extends StatelessWidget {
               ],
             ),
           ),
-          elevation: 10,
+          elevation: Depth.raised,
           backgroundColor: Colors.white,
         );
       },

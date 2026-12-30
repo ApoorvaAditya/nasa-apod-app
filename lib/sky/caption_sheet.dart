@@ -81,16 +81,16 @@ class _Sheet extends StatelessWidget {
         children: [
           Center(
             child: Container(
-              width: 40,
-              height: 5,
+              width: Sizes.handleWidth,
+              height: Sizes.handleHeight,
               margin: const EdgeInsets.only(bottom: Space.m),
-              decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(3)),
+              decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(Radii.handle)),
             ),
           ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Expanded(child: Text(dateLong(media.date), style: display(40))),
+              Expanded(child: Text(dateLong(media.date), style: display(Display.date))),
               Text(
                 media.type == 'image' ? 'Image' : (media.type == 'video' ? 'Video' : 'Page'),
                 style: t.labelMedium,
@@ -98,7 +98,7 @@ class _Sheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Space.xs),
-          Text(media.title, style: display(26, weight: FontWeight.w700, height: 1)),
+          Text(media.title, style: displayTitle(Display.sheetTitle)),
           const SizedBox(height: Space.m),
           _ActionRow(media: media, accent: accent, onViewer: onViewer),
           const SizedBox(height: Space.m),
@@ -109,7 +109,7 @@ class _Sheet extends StatelessWidget {
             onTapUrl: _onLink,
           ),
           const SizedBox(height: Space.l),
-          const Divider(height: 1),
+          const Divider(height: Strokes.divider),
           const SizedBox(height: Space.m),
           Text(media.copyright != null ? 'Credit and copyright' : 'Credit', style: t.labelMedium),
           const SizedBox(height: Space.xs),
@@ -212,15 +212,15 @@ class _Act extends StatelessWidget {
             borderRadius: BorderRadius.circular(Radii.button),
             onTap: onTap,
             child: SizedBox(
-              height: 52,
+              height: Sizes.action,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 18, color: on ? Sky.void_ : Sky.ink),
-                  const SizedBox(height: 2),
+                  Icon(icon, size: Sizes.iconMd, color: on ? Sky.void_ : Sky.ink),
+                  const SizedBox(height: Space.xxs),
                   Text(
                     label,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: on ? Sky.void_ : Sky.ink),
+                    style: TextStyle(fontSize: TextSize.label, fontWeight: FontWeight.w600, color: on ? Sky.void_ : Sky.ink),
                   ),
                 ],
               ),

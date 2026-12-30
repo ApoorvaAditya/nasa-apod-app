@@ -61,7 +61,7 @@ class _TabBar extends StatelessWidget {
     const List<(String, IconData)> tabs = [('Sky', Icons.auto_awesome), ('Logbook', Icons.bookmarks_outlined)];
     return Glass(
       child: SizedBox(
-        height: 58,
+        height: Sizes.tabBar,
         child: Row(
           children: [
             for (int i = 0; i < tabs.length; i++)
@@ -79,12 +79,12 @@ class _TabBar extends StatelessWidget {
                       builder: (_, c, __) => Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(tabs[i].$2, size: 20, color: c),
-                          const SizedBox(height: 3),
+                          Icon(tabs[i].$2, size: Sizes.iconLg, color: c),
+                          const SizedBox(height: Space.tick),
                           Text(
                             tabs[i].$1,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: TextSize.tab,
                               fontWeight: i == index ? FontWeight.w600 : FontWeight.w400,
                               color: i == index ? Sky.ink : Sky.dim,
                             ),

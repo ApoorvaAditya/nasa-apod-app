@@ -62,7 +62,7 @@ class _NightStackScreenState extends State<NightStackScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(dateMark(label), style: display(44)),
+                        Text(dateMark(label), style: display(Display.heading)),
                         Text(
                           nights.isEmpty ? 'Finding this night in every year…' : '${nights.length} years of this night',
                           style: Theme.of(context).textTheme.labelMedium,
@@ -150,8 +150,8 @@ class _Print extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${row.date.year}', style: display(40)),
-                      Text(row.title, style: display(20, weight: FontWeight.w700, height: 1), maxLines: 2),
+                      Text('${row.date.year}', style: display(Display.date)),
+                      Text(row.title, style: displayTitle(Display.rowTitle), maxLines: 2),
                     ],
                   ),
                 ),

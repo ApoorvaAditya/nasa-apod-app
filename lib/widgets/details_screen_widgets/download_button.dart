@@ -15,9 +15,8 @@ class DownloadButton extends StatelessWidget {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text('Downloading Image...'),
-        duration: const Duration(
-          days: 365,
-        ),
+        // not-a-token: shown until the download replaces it.
+        duration: const Duration(days: 365),
         backgroundColor: Colors.black,
         action: SnackBarAction(
           label: 'Hide',

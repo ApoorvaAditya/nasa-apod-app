@@ -83,7 +83,7 @@ class _SpectrumViewState extends State<SpectrumView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('ARCHIVE', style: display(44)),
+            Text('ARCHIVE', style: display(Display.heading)),
             const SizedBox(height: Space.xs),
             Text(
               '${_fmt(known)} nights since 1995. Drag across to look, lift to open.',
@@ -126,7 +126,7 @@ class _SpectrumViewState extends State<SpectrumView> {
                             onPanEnd: (_) => _lift(),
                             onPanCancel: () => setState(() => _hover = null),
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(Radii.panel),
                               child: RepaintBoundary(
                                 child: CustomPaint(
                                   size: size,
@@ -135,13 +135,13 @@ class _SpectrumViewState extends State<SpectrumView> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: Space.gap),
                           const Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Jan', style: TextStyle(fontSize: 11, color: Sky.dim)),
-                              Text('Jun', style: TextStyle(fontSize: 11, color: Sky.dim)),
-                              Text('Dec', style: TextStyle(fontSize: 11, color: Sky.dim)),
+                              Text('Jan', style: TextStyle(fontSize: TextSize.tab, color: Sky.dim)),
+                              Text('Jun', style: TextStyle(fontSize: TextSize.tab, color: Sky.dim)),
+                              Text('Dec', style: TextStyle(fontSize: TextSize.tab, color: Sky.dim)),
                             ],
                           ),
                           const SizedBox(height: Space.s),
@@ -164,7 +164,7 @@ class _SpectrumViewState extends State<SpectrumView> {
   }
 
   Widget _loupe(DateTime d, Size size) {
-    const double r = 60;
+    const double r = Sizes.spectrumLoupeRadius;
     final DayRow? row = _row(d);
     final Color fill = a.colorOf(d) ?? Sky.panel;
     final double left = (_hoverAt.dx - r).clamp(-r / 2, size.width - r * 1.5);
@@ -179,8 +179,8 @@ class _SpectrumViewState extends State<SpectrumView> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: fill,
-            border: Border.all(color: Colors.white, width: 3),
-            boxShadow: const [BoxShadow(color: Color(0xAA000000), blurRadius: 30, offset: Offset(0, 10))],
+            border: Border.all(color: Colors.white, width: Strokes.ring),
+            boxShadow: const [Depth.lifted],
           ),
           child: ClipOval(
             child: Stack(
@@ -201,7 +201,7 @@ class _SpectrumViewState extends State<SpectrumView> {
                   alignment: const Alignment(0, .72),
                   child: Text(
                     a.missing.contains(d) ? 'NO APOD' : dateShortYear(d),
-                    style: display(18),
+                    style: display(Display.month),
                   ),
                 ),
               ],

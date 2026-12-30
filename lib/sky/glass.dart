@@ -62,16 +62,16 @@ class Chip2 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Widget body = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (dot != null) ...[
-            Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
-            const SizedBox(width: 6),
+            Container(width: Sizes.dot, height: Sizes.dot, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+            const SizedBox(width: Space.gap),
           ],
-          if (icon != null) ...[Icon(icon, size: 16, color: Sky.ink), const SizedBox(width: 6)],
-          Text(label, style: const TextStyle(fontSize: 12, color: Sky.ink, fontWeight: FontWeight.w500)),
+          if (icon != null) ...[Icon(icon, size: Sizes.iconSm, color: Sky.ink), const SizedBox(width: Space.gap)],
+          Text(label, style: const TextStyle(fontSize: TextSize.label, color: Sky.ink, fontWeight: FontWeight.w500)),
         ],
       ),
     );
