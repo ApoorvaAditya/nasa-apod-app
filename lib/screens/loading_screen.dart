@@ -10,6 +10,7 @@ import 'package:nasa_apod_app/constants.dart';
 import 'package:nasa_apod_app/models/space_media.dart';
 import 'package:nasa_apod_app/screens/home_screen.dart';
 import 'package:nasa_apod_app/services/archive.dart';
+import 'package:nasa_apod_app/services/home_widget_service.dart';
 import 'package:nasa_apod_app/services/get_apod.dart';
 import 'package:nasa_apod_app/services/saved_provider.dart';
 import 'package:nasa_apod_app/services/settings_provider.dart';
@@ -120,6 +121,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
             settings.setLatestDate(value: currentDate);
 
             final SpaceMedia? spaceMedia = await getAPOD(date: currentDate);
+            if (spaceMedia != null) await updateHomeWidget(spaceMedia);
             final String? imageUrl = spaceMedia?.displayImageUrl;
             if (spaceMedia != null && imageUrl != null) {
               final Response response = await get(Uri.parse(imageUrl));

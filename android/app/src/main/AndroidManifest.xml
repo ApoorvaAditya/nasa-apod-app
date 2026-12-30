@@ -32,6 +32,15 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Home screen widget with tonight's picture (home_widget). -->
+        <receiver android:name=".ApodWidgetProvider" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/apod_widget_info" />
+        </receiver>
     </application>
     <!-- Lets url_launcher open web pages and email apps on Android 11+. -->
     <queries>
