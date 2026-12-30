@@ -5,28 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:nasa_apod_app/constants.dart';
+import 'package:nasa_apod_app/models/day_row.dart';
 import 'package:nasa_apod_app/models/space_media.dart';
 import 'package:nasa_apod_app/services/get_apod.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
-
-/// One day in a year list: enough to draw a cell or a thumbnail.
-class DayRow {
-  final DateTime date;
-  final String title;
-  final String mediaType;
-  final String? thumbnailUrl;
-
-  const DayRow(this.date, this.title, this.mediaType, this.thumbnailUrl);
-
-  factory DayRow.fromJson(Map<String, dynamic> j) => DayRow(
-        DateTime.parse(j['date'] as String),
-        j['title'] as String,
-        j['media_type'] as String? ?? 'other',
-        j['thumbnail_url'] as String?,
-      );
-}
-
-DateTime dayOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+import 'package:nasa_apod_app/utils/dates.dart';
 
 /// The whole archive as the app knows it: which days exist, each day's entry once
 /// loaded, and each day's main colour once worked out from its picture.

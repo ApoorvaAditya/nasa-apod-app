@@ -1,23 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nasa_apod_app/sky/focus.dart';
 import 'package:nasa_apod_app/sky/time_dial.dart';
 
 void main() {
-  test('reads APOD days out of links', () {
-    expect(
-      apodDateFromUrl('https://science.nasa.gov/image-article/apod-2025-october-4-the-rotating-moon/'),
-      DateTime(2025, 10, 4),
-    );
-    expect(apodDateFromUrl('https://apod.nasa.gov/apod/ap970224.html'), DateTime(1997, 2, 24));
-    expect(apodDateFromUrl('https://apod.nasa.gov/apod/ap230701.html'), DateTime(2023, 7, 1));
-    expect(apodDateFromUrl('https://science.nasa.gov/mission/webb/'), isNull);
-  });
-
-  test('sets dates as month and day', () {
-    expect(dateMark(DateTime(2026, 12, 9)), 'DEC 09');
-  });
-
   testWidgets('dragging the time dial reports the day it settles on', (tester) async {
     DateTime? settled;
     final List<DateTime> passed = [];

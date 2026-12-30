@@ -1,7 +1,8 @@
 import 'package:extended_image/extended_image.dart';
 import 'package:flutter/material.dart';
+import 'package:nasa_apod_app/models/day_row.dart';
 import 'package:nasa_apod_app/services/archive.dart';
-import 'package:nasa_apod_app/sky/focus.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
 import 'package:provider/provider.dart';

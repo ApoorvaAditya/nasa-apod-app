@@ -3,7 +3,8 @@ import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:nasa_apod_app/models/space_media.dart';
 import 'package:nasa_apod_app/services/saved_provider.dart';
 import 'package:nasa_apod_app/services/settings_provider.dart';
-import 'package:nasa_apod_app/sky/focus.dart';
+import 'package:nasa_apod_app/services/day_focus.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
 import 'package:nasa_apod_app/utils.dart';
 import 'package:nasa_apod_app/widgets/details_screen_widgets/wallpaper_button.dart';
@@ -89,7 +90,7 @@ class _Sheet extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Expanded(child: Text('${dateMark(media.date)} ${media.date.year}', style: display(40))),
+              Expanded(child: Text(dateLong(media.date), style: display(40))),
               Text(
                 media.type == 'image' ? 'Image' : (media.type == 'video' ? 'Video' : 'Page'),
                 style: t.labelMedium,

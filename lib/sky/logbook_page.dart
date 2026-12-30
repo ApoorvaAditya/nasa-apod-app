@@ -4,7 +4,7 @@ import 'package:nasa_apod_app/models/space_media.dart';
 import 'package:nasa_apod_app/screens/settings_screen.dart';
 import 'package:nasa_apod_app/screens/submit_screen.dart';
 import 'package:nasa_apod_app/services/saved_provider.dart';
-import 'package:nasa_apod_app/sky/focus.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
 import 'package:provider/provider.dart';
@@ -148,7 +148,7 @@ class _Cell extends StatelessWidget {
               bottom: 4,
               right: 6,
               child: Text(
-                "${dateMark(media.date)} '${(media.date.year % 100).toString().padLeft(2, '0')}",
+                dateShortYear(media.date),
                 style: display(14, weight: FontWeight.w700, height: 1),
               ),
             ),

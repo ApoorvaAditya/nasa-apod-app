@@ -4,7 +4,7 @@ import 'package:home_widget/home_widget.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:nasa_apod_app/models/space_media.dart';
-import 'package:nasa_apod_app/sky/focus.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Puts tonight's picture on the Android home screen widget.
@@ -28,7 +28,7 @@ Future<void> updateHomeWidget(SpaceMedia media) async {
         imagePath = file.path;
       }
     }
-    await HomeWidget.saveWidgetData<String>('apod_date', '${dateMark(media.date)} ${media.date.year}');
+    await HomeWidget.saveWidgetData<String>('apod_date', dateLong(media.date));
     await HomeWidget.saveWidgetData<String>('apod_title', media.title);
     await HomeWidget.saveWidgetData<String>('apod_image', imagePath, deleteFile: false);
     await HomeWidget.updateWidget(qualifiedAndroidName: 'com.apoorvaditya.nasa_apod_app.ApodWidgetProvider');

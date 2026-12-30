@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:nasa_apod_app/sky/focus.dart';
+import 'package:nasa_apod_app/services/day_focus.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
 import 'package:nasa_apod_app/sky/logbook_page.dart';
 import 'package:nasa_apod_app/sky/sky_page.dart';

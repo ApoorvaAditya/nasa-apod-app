@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:nasa_apod_app/models/space_media.dart';
 import 'package:nasa_apod_app/services/archive.dart';
-import 'package:nasa_apod_app/sky/focus.dart';
+import 'package:nasa_apod_app/utils/dates.dart';
 import 'package:nasa_apod_app/sky/glass.dart';
 import 'package:nasa_apod_app/theme/tokens.dart';
 import 'package:nasa_apod_app/utils.dart';
@@ -127,7 +127,7 @@ class _ImageScreenState extends State<ImageScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            '${dateMark(a.dateAt(_index))} ${a.dateAt(_index).year}',
+                            dateLong(a.dateAt(_index)),
                             style: display(28, height: 1),
                           ),
                           if (current != null)
