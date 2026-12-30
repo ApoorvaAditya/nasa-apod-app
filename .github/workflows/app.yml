@@ -1,7 +1,7 @@
 name: App
 
-# Checks that the Flutter app analyzes, passes its tests and builds for Android.
-# The debug APK is kept as a download on the run's page for a week.
+# Checks that the Flutter app analyzes, passes its tests and builds for Android and iOS.
+# The debug APK and an unsigned iOS build are kept as downloads on the run's page for a week.
 
 on:
   push:
@@ -50,4 +50,34 @@ jobs:
         with:
           name: apod-app-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Unsigned, so it proves the app builds for iPhone. Installing on a phone needs
+      # signing with an Apple account, from Xcode or a signed CI build.
+      - name: Build iOS (release, unsigned)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry apod-app-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apod-app-ios-unsigned
+          path: apod-app-unsigned.ipa
           retention-days: 7

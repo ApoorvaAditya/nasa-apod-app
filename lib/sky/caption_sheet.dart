@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 import 'package:nasa_apod_app/models/space_media.dart';
@@ -162,7 +163,8 @@ class _ActionRow extends StatelessWidget {
           accent: accent,
           onTap: () => SharePlus.instance.share(ShareParams(uri: Uri.parse(media.shareUrl))),
         ),
-        if (image)
+        // iOS has no way for apps to set the wallpaper.
+        if (image && defaultTargetPlatform == TargetPlatform.android)
           _Act(
             label: 'Wallpaper',
             icon: Icons.wallpaper,
