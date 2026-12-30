@@ -8,7 +8,8 @@ import 'package:html/parser.dart';
 import 'package:http/http.dart' show Response, get;
 import 'package:nasa_apod_app/constants.dart';
 import 'package:nasa_apod_app/models/space_media.dart';
-import 'package:nasa_apod_app/screens/all_pictures_screen.dart';
+import 'package:nasa_apod_app/screens/home_screen.dart';
+import 'package:nasa_apod_app/services/archive.dart';
 import 'package:nasa_apod_app/services/get_apod.dart';
 import 'package:nasa_apod_app/services/saved_provider.dart';
 import 'package:nasa_apod_app/services/settings_provider.dart';
@@ -41,6 +42,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
     Hive.registerAdapter(SpaceMediaAdapter());
     await Hive.openBox(SavedProvider.savedBoxName);
     await Hive.openBox(SettingsProvider.settingsBoxName);
+    await Hive.openBox(Archive.colorsBoxName);
   }
 
   Future<void> intializeNotifications() async {
@@ -56,7 +58,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
   }
 
   Future<void> onSelectNotification(NotificationResponse notificationResponse) async {
-    Navigator.of(context).pushReplacementNamed(AllPicturesScreeen.routeName);
+    Navigator.of(context).pushReplacementNamed(HomeScreen.routeName);
   }
 
   Future<void> showNotification({
@@ -153,7 +155,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.done) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            Navigator.of(context).pushReplacementNamed(AllPicturesScreeen.routeName);
+            Navigator.of(context).pushReplacementNamed(HomeScreen.routeName);
           });
         }
         return Scaffold(

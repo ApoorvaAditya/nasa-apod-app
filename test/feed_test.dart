@@ -8,15 +8,18 @@ void main() {
       'date': '2026-12-28',
       'title': 'Moon Corona, Halo, and Arcs over Manitoba',
       'media_type': 'image',
-      'url': 'https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/MoonHalo.jpg?w=1280',
+      'url':
+          'https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/MoonHalo.jpg?w=1280',
       'hdurl': 'https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2026/december/MoonHalo.jpg',
-      'thumbnail_url': 'https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/MoonHalo.jpg?w=1280',
+      'thumbnail_url':
+          'https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/december/MoonHalo.jpg?w=1280',
       'explanation': 'A ring around the Moon.',
       'explanation_html': 'A ring around the <a href="https://example.com">Moon</a>.',
       'credits': 'Matt McKean',
       'credits_html': '<a href="https://example.com/mckean">Matt McKean</a>',
       'copyright': 'Matt McKean',
-      'page_url': 'https://science.nasa.gov/image-article/apod-2026-december-28-moon-corona-halo-and-arcs-over-manitoba/',
+      'page_url':
+          'https://science.nasa.gov/image-article/apod-2026-december-28-moon-corona-halo-and-arcs-over-manitoba/',
       'apod_url': 'https://apod.nasa.gov/apod/ap261228.html',
     });
     expect(m.date, DateTime(2026, 12, 28));

@@ -34,3 +34,16 @@ Future<DateTime?> getLatestDate() async {
   final String? latest = index?['latest_date'] as String?;
   return latest == null ? null : DateTime.parse(latest);
 }
+
+/// The feed's index.json.
+Future<Map<String, dynamic>?> getIndex() => _getJson('index.json');
+
+/// One year's small rows (date, title, media_type, thumbnail_url), newest first.
+Future<List<Map<String, dynamic>>> getYear(int year) async {
+  final http.Response response = await _client.get(Uri.parse('$feedBaseUrl/years/$year.json'));
+  if (response.statusCode == 404) return const [];
+  if (response.statusCode >= 400) {
+    throw http.ClientException('HTTP ${response.statusCode} for years/$year.json');
+  }
+  return (jsonDecode(utf8.decode(response.bodyBytes)) as List).cast<Map<String, dynamic>>();
+}
