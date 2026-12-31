@@ -1,0 +1,343 @@
+diff --git a/lib/services/archive.dart b/lib/services/archive.dart
+index 30ec73a6..40ffcbf5 100644
+--- a/lib/services/archive.dart
++++ b/lib/services/archive.dart
+@@ -7,6 +7,7 @@ import 'package:hive_flutter/hive_flutter.dart';
+ import 'package:nasa_apod_app/constants.dart';
+ import 'package:nasa_apod_app/models/space_media.dart';
+ import 'package:nasa_apod_app/services/get_apod.dart';
++import 'package:nasa_apod_app/sky/accent.dart';
+ import 'package:nasa_apod_app/theme/tokens.dart';
+ 
+ /// One day in a year list: enough to draw a cell or a thumbnail.
+@@ -117,12 +118,11 @@ class Archive with ChangeNotifier {
+ 
+   Listenable get colorsListenable => _colors.listenable();
+ 
+-  /// The accent for a day: its picture's main colour, or H-alpha when the picture is
+-  /// near grey or has none. Cached per day.
++  /// The accent for a day: its picture's main colour clamped in OKLCH (see
++  /// [clampAccent]), or H-alpha when the picture is near grey or has none.
+   Future<Color> accentFor(DateTime date, String? imageUrl) async {
+     final Color? c = colorOf(date) ?? await _extract(date, imageUrl);
+-    if (c == null || HSLColor.fromColor(c).saturation < .2) return Sky.hAlpha;
+-    return c;
++    return c == null ? Sky.hAlpha : clampAccent(c);
+   }
+ 
+   /// The picture's main colour, stored as found (greys included) for the spectrum.
+diff --git a/lib/sky/accent.dart b/lib/sky/accent.dart
+new file mode 100644
+index 00000000..5e510702
+--- /dev/null
++++ b/lib/sky/accent.dart
+@@ -0,0 +1,85 @@
++import 'dart:math' as math;
++
++import 'package:flutter/material.dart';
++import 'package:nasa_apod_app/theme/tokens.dart';
++
++/// A colour in OKLCH: perceptual lightness (0 to 1), chroma and hue in degrees.
++class Oklch {
++  const Oklch(this.l, this.c, this.h);
++  final double l, c, h;
++}
++
++double _toLinear(double c) => c <= 0.04045 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
++double _toSrgb(double c) => c <= 0.0031308 ? 12.92 * c : 1.055 * math.pow(c, 1 / 2.4) - 0.055;
++double _cbrt(double x) => x < 0 ? -math.pow(-x, 1 / 3).toDouble() : math.pow(x, 1 / 3).toDouble();
++
++Oklch toOklch(Color color) {
++  final double r = _toLinear(color.r), g = _toLinear(color.g), b = _toLinear(color.b);
++  final double l = _cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
++  final double m = _cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
++  final double s = _cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
++  final double ll = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
++  final double aa = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
++  final double bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
++  final double h = (math.atan2(bb, aa) * 180 / math.pi + 360) % 360;
++  return Oklch(ll, math.sqrt(aa * aa + bb * bb), h);
++}
++
++/// Returns linear-light sRGB channels, which may fall outside 0..1 when the colour
++/// is out of gamut.
++List<double> _linearFromOklch(Oklch o) {
++  final double hr = o.h * math.pi / 180;
++  final double a = o.c * math.cos(hr), b = o.c * math.sin(hr);
++  final double l = math.pow(o.l + 0.3963377774 * a + 0.2158037573 * b, 3).toDouble();
++  final double m = math.pow(o.l - 0.1055613458 * a - 0.0638541728 * b, 3).toDouble();
++  final double s = math.pow(o.l - 0.0894841775 * a - 1.2914855480 * b, 3).toDouble();
++  return [
++    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
++    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
++    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
++  ];
++}
++
++bool _inGamut(List<double> rgb) => rgb.every((v) => v >= -1e-4 && v <= 1 + 1e-4);
++
++Color fromOklch(Oklch o) {
++  final List<double> rgb = _linearFromOklch(o);
++  int ch(double v) => (_toSrgb(v.clamp(0.0, 1.0)) * 255).round().clamp(0, 255);
++  return Color.fromARGB(255, ch(rgb[0]), ch(rgb[1]), ch(rgb[2]));
++}
++
++/// Lightness and chroma limits for a picture's accent, so it reads on Void and works
++/// as a button fill.
++const double accentMinL = 0.64, accentMaxL = 0.76, accentMinC = 0.12;
++
++/// A picture's main colour, made into an accent: clamped in OKLCH to lightness
++/// 0.64 to 0.76 and chroma of at least 0.12, keeping its hue. Near-grey pictures get
++/// H-alpha, the default accent. If the clamped colour is outside sRGB, chroma is
++/// reduced until it fits.
++Color clampAccent(Color picture) {
++  final Oklch o = toOklch(picture);
++  if (o.c < 0.03) return Sky.hAlpha;
++  final double l = o.l.clamp(accentMinL, accentMaxL);
++  double c = math.max(o.c, accentMinC);
++  while (c > 0.02 && !_inGamut(_linearFromOklch(Oklch(l, c, o.h)))) {
++    c -= 0.005;
++  }
++  return fromOklch(Oklch(l, c, o.h));
++}
++
++double _luminance(Color c) => 0.2126 * _toLinear(c.r) + 0.7152 * _toLinear(c.g) + 0.0722 * _toLinear(c.b);
++
++/// WCAG contrast ratio between two colours.
++double contrast(Color a, Color b) {
++  final double la = _luminance(a), lb = _luminance(b);
++  final double hi = math.max(la, lb), lo = math.min(la, lb);
++  return (hi + 0.05) / (lo + 0.05);
++}
++
++/// Text for a label on [fill]: Void if it reaches 4.5:1, otherwise whichever of
++/// Void and Ink contrasts more.
++Color onAccent(Color fill) {
++  final double onVoid = contrast(fill, Sky.void_);
++  if (onVoid >= 4.5) return Sky.void_;
++  return onVoid >= contrast(fill, Sky.ink) ? Sky.void_ : Sky.ink;
++}
+diff --git a/lib/sky/glass.dart b/lib/sky/glass.dart
+index 36189be4..0cfb81aa 100644
+--- a/lib/sky/glass.dart
++++ b/lib/sky/glass.dart
+@@ -1,74 +1,98 @@
+ import 'dart:ui' show ImageFilter;
+ 
+ import 'package:flutter/material.dart';
++import 'package:nasa_apod_app/sky/accent.dart';
+ import 'package:nasa_apod_app/theme/tokens.dart';
+ 
+-/// Raised things are glass: the ground colour, mostly opaque, over a blur, with a
+-/// faint white edge. The picture shows through.
++/// A raised surface. On black, raised things are told apart by a step in ground
++/// colour and a 1px hairline. Only the tab bar, the one thing that floats over a
++/// picture, is real glass ([blur]); everything else is solid so text never fights
++/// the picture.
+ class Glass extends StatelessWidget {
+-  const Glass({super.key, required this.child, this.radius = Radii.pill, this.opacity = .8, this.padding});
++  const Glass({
++    super.key,
++    required this.child,
++    this.radius = Radii.pill,
++    this.opacity = .85,
++    this.padding,
++    this.blur = false,
++  });
+ 
+   final Widget child;
+   final double radius;
+   final double opacity;
+   final EdgeInsetsGeometry? padding;
++  final bool blur;
+ 
+   @override
+   Widget build(BuildContext context) {
++    final Widget surface = Container(
++      padding: padding,
++      decoration: BoxDecoration(
++        color: Sky.deep.withValues(alpha: opacity),
++        borderRadius: BorderRadius.circular(radius),
++        border: Border.all(color: Colors.white.withValues(alpha: .09)),
++      ),
++      child: child,
++    );
++    if (!blur) return surface;
+     return ClipRRect(
+       borderRadius: BorderRadius.circular(radius),
+-      child: BackdropFilter(
+-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+-        child: Container(
+-          padding: padding,
+-          decoration: BoxDecoration(
+-            color: Sky.deep.withValues(alpha: opacity),
+-            borderRadius: BorderRadius.circular(radius),
+-            border: Border.all(color: Colors.white.withValues(alpha: .09)),
+-          ),
+-          child: child,
+-        ),
+-      ),
++      child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16), child: surface),
+     );
+   }
+ }
+ 
+-/// A small rounded label, optionally tappable.
++/// A small rounded label, optionally tappable. Tappable chips keep a 44pt hit area.
++/// [selected] inverts it (Ink ground, Void text) with a dot; [filled] fills it with
++/// an accent and picks Void or Ink text by contrast.
+ class Chip2 extends StatelessWidget {
+-  const Chip2({super.key, required this.label, this.icon, this.dot, this.onTap, this.filled});
++  const Chip2({super.key, required this.label, this.icon, this.dot, this.onTap, this.filled, this.selected = false});
+ 
+   final String label;
+   final IconData? icon;
+   final Color? dot;
+   final Color? filled;
++  final bool selected;
+   final VoidCallback? onTap;
+ 
+   @override
+   Widget build(BuildContext context) {
+-    final Widget body = Padding(
++    final Color ground = selected ? Sky.ink : (filled ?? Sky.deep.withValues(alpha: .85));
++    final Color fg = selected ? Sky.void_ : (filled != null ? onAccent(filled!) : Sky.ink);
++    final Color? dotColor = selected ? Sky.void_ : dot;
++    final Widget chip = Container(
+       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
++      decoration: BoxDecoration(
++        color: ground,
++        borderRadius: BorderRadius.circular(Radii.pill),
++        border: Border.all(color: selected || filled != null ? ground : Colors.white.withValues(alpha: .09)),
++      ),
+       child: Row(
+         mainAxisSize: MainAxisSize.min,
+         children: [
+-          if (dot != null) ...[
+-            Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
++          if (dotColor != null) ...[
++            Container(width: 8, height: 8, decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle)),
+             const SizedBox(width: 6),
+           ],
+-          if (icon != null) ...[Icon(icon, size: 16, color: Sky.ink), const SizedBox(width: 6)],
+-          Text(label, style: const TextStyle(fontSize: 12, color: Sky.ink, fontWeight: FontWeight.w500)),
++          if (icon != null) ...[Icon(icon, size: 16, color: fg), const SizedBox(width: 6)],
++          Text(label, style: mono(12, color: fg)),
+         ],
+       ),
+     );
+-    final Widget chip = filled != null
+-        ? DecoratedBox(
+-            decoration: BoxDecoration(color: filled, borderRadius: BorderRadius.circular(Radii.pill)),
+-            child: body,
+-          )
+-        : Glass(opacity: .55, child: body);
+     if (onTap == null) return chip;
+     return Semantics(
+       button: true,
+-      child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: chip),
++      selected: selected,
++      child: GestureDetector(
++        behavior: HitTestBehavior.opaque,
++        onTap: onTap,
++        // The visible chip is about 32pt tall; pad the touch target to 44.
++        child: ConstrainedBox(
++          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
++          child: Center(widthFactor: 1, child: chip),
++        ),
++      ),
+     );
+   }
+ }
+diff --git a/lib/theme/tokens.dart b/lib/theme/tokens.dart
+index 4739e95a..8ceed896 100644
+--- a/lib/theme/tokens.dart
++++ b/lib/theme/tokens.dart
+@@ -28,29 +28,34 @@ abstract final class Motion {
+   static const sheet = Duration(milliseconds: 520);
+   static const accent = Duration(milliseconds: 600);
+   static const easeOut = Cubic(0.16, 1, 0.3, 1);
+-  static const spring = SpringDescription(mass: 1, stiffness: 420, damping: 32);
++  // Critically damped: settles without wobbling.
++  static const spring = SpringDescription(mass: 1, stiffness: 420, damping: 41);
+ }
+ 
+-/// Big Shoulders for dates and titles, Inter for everything that's read.
++/// Big Shoulders for dates and titles, IBM Plex Sans for everything that's read,
++/// IBM Plex Mono for labels, counts, chips and credits.
+ TextStyle display(double size, {FontWeight weight = FontWeight.w900, Color color = Sky.ink, double height = .9}) =>
+     GoogleFonts.bigShoulders(fontSize: size, fontWeight: weight, color: color, height: height);
+ 
++/// Plex Mono, for labels, dates in chips, counts and credits.
++TextStyle mono(double size, {Color color = Sky.dim, FontWeight weight = FontWeight.w500}) => GoogleFonts.ibmPlexMono(
++      fontSize: size,
++      fontWeight: weight,
++      color: color,
++      height: 1.2,
++      fontFeatures: const [FontFeature.tabularFigures()],
++    );
++
+ TextTheme skyText() {
+-  final TextStyle inter = GoogleFonts.inter(color: Sky.ink);
++  final TextStyle sans = GoogleFonts.ibmPlexSans(color: Sky.ink);
+   return TextTheme(
+     displayLarge: display(96),
+     displayMedium: display(64),
+     headlineMedium: display(34, weight: FontWeight.w700, height: 1),
+-    titleMedium: inter.copyWith(fontWeight: FontWeight.w600, fontSize: 17, height: 1.3),
+-    bodyLarge: inter.copyWith(fontSize: 16, height: 1.55),
+-    bodyMedium: inter.copyWith(fontSize: 14, height: 1.5),
+-    labelMedium: inter.copyWith(
+-      fontWeight: FontWeight.w500,
+-      fontSize: 13,
+-      height: 1.2,
+-      color: Sky.dim,
+-      fontFeatures: const [FontFeature.tabularFigures()],
+-    ),
++    titleMedium: sans.copyWith(fontWeight: FontWeight.w600, fontSize: 17, height: 1.3),
++    bodyLarge: sans.copyWith(fontSize: 16, height: 1.55),
++    bodyMedium: sans.copyWith(fontSize: 14, height: 1.5),
++    labelMedium: mono(12),
+   );
+ }
+ 
+diff --git a/test/accent_test.dart b/test/accent_test.dart
+new file mode 100644
+index 00000000..9d3127a8
+--- /dev/null
++++ b/test/accent_test.dart
+@@ -0,0 +1,34 @@
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:nasa_apod_app/sky/accent.dart';
++import 'package:nasa_apod_app/theme/tokens.dart';
++
++void main() {
++  test('round-trips through OKLCH', () {
++    for (final Color c in const [Color(0xFFFF4D3D), Color(0xFF3EE0D0), Color(0xFF123456), Color(0xFFFFFFFF)]) {
++      final Color back = fromOklch(toOklch(c));
++      expect((back.r - c.r).abs() < 0.01 && (back.g - c.g).abs() < 0.01 && (back.b - c.b).abs() < 0.01, isTrue,
++          reason: '$c came back as $back');
++    }
++  });
++
++  test('clamps picture colours into the accent range', () {
++    // A deep blue galaxy, a dark red nebula and a pale yellow star field.
++    for (final Color c in const [Color(0xFF0A1440), Color(0xFF3A0505), Color(0xFFFFF4C8), Color(0xFF8040A0)]) {
++      final Oklch o = toOklch(clampAccent(c));
++      expect(o.l, inInclusiveRange(accentMinL - .01, accentMaxL + .01), reason: '$c');
++      expect(o.c, greaterThanOrEqualTo(0.06), reason: '$c'); // reduced only to stay inside sRGB
++    }
++  });
++
++  test('a near-grey picture keeps the default accent', () {
++    expect(clampAccent(const Color(0xFF808080)), Sky.hAlpha);
++  });
++
++  test('labels on an accent reach 4.5 to 1 where they can', () {
++    for (final Color c in const [Color(0xFF0A1440), Color(0xFF3A0505), Color(0xFFFFF4C8), Color(0xFF20A040)]) {
++      final Color a = clampAccent(c);
++      expect(contrast(a, onAccent(a)), greaterThanOrEqualTo(4.5), reason: '$c -> $a');
++    }
++  });
++}
